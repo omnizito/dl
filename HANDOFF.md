@@ -9,12 +9,14 @@
 - The earlier Default → Low-End PC → Default comparison showed softer tree bark on Low-End PC. The last two sessions saved duration, CPU and peak RAM locally. No FPS capture or performance improvement was established. Default is restored and recording is off.
 - No conventional standard Player was installed. Both Roblox protocols pointed to Froststrap. Its older signed Player was left closed. The separate executable, overrides and shared `GlobalBasicSettings_13.xml` hashes were unchanged across the comparison. Roblox may share settings, caches and sign-in.
 
-## Unreleased changes (after 0.1.0)
+## 0.1.1 (draft release built by GitHub Actions)
 
 - **FastFlags** has three tabs. *Reviewed* keeps the earlier controls. *Use at your own risk* enables gray sky, paused voxelizer (No fog preset), grass distance and motion, and geometry distances with whole-number ranges validated in `core/src/flags.rs`. *Editor* is a Froststrap-style raw editor with paste (JSON or single lines), JSON file import and export, and copy. Only the 18 allowlisted identifiers are kept. DirectX 12 stays unavailable because no allowlisted selector exists.
 - **Deepbind**: Settings → General can find or choose `Deepbind*.exe` with a native dialog (never through IPC) and open it after the Player starts. A Deepbind failure never fails the launch.
 - **Home artwork and palette.** `assets/deepwoken.webp` is Deepwoken's primary thumbnail (universe 1359573625, image 115017775757320, artist SudoMesh) from the Roblox thumbnails API at its maximum 768×432. The hero text sits on the right so the characters stay visible, and the credit is shown. The teal palette was recolored to cold slate with an ember accent (`#e0907a`) taken from the cloak. Warning and error colors are unchanged. A saved accent equal to the old teal default migrates to the new default on startup. The logo and Windows icons were regenerated. The AI-made `tide.webp` was removed.
 - Checked on Linux only: `npm run check`, `npm run build`, `cargo check --workspace --tests --target x86_64-pc-windows-msvc`, a scratch run of the new validation rules and a mocked-bridge render of the new views. `cargo test`, the packaged UI test (new risk and editor steps) and a live launch with Deepbind still need a Windows run. No new flag has visual evidence in Deepwoken.
+
+- **Release 0.1.1.** Versions are bumped to 0.1.1. `.github/workflows/release.yml` builds on `windows-latest` for a `v*` tag: check, frontend build, `cargo test`, NSIS build, packaged UI test, checksums, then a **draft** release with notes from `.github/release-notes/`. Publish the draft by hand after a local smoke test. README screenshots are `verification/readme-*.webp`, rendered from the built UI with sample data.
 
 ## Architecture
 

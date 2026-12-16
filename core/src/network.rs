@@ -18,7 +18,7 @@ fn ok(r:i32)->Result<()>{if r==0{Err(io::Error::last_os_error().into())}else{Ok(
 pub fn stream(host:Host,path:&str,mut consume:impl FnMut(&[u8])->Result<()>)->Result<()> {
     ensure!(path.starts_with('/') && !path.contains(['\r','\n','\0']),"Invalid request path");
     unsafe {
-        let session=Handle::new(WinHttpOpen(wide("DL/0.1.0 Windows").as_ptr(),WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,null(),null(),0))?;
+        let session=Handle::new(WinHttpOpen(wide(concat!("DL/",env!("CARGO_PKG_VERSION")," Windows")).as_ptr(),WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,null(),null(),0))?;
         ok(WinHttpSetTimeouts(session.0,8000,10000,15000,20000))?;
         let conn=Handle::new(WinHttpConnect(session.0,wide(host.name()).as_ptr(),443,0))?;
         let request=Handle::new(WinHttpOpenRequest(conn.0,wide("GET").as_ptr(),wide(path).as_ptr(),null(),null(),null(),WINHTTP_FLAG_SECURE))?;

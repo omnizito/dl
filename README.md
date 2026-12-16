@@ -16,9 +16,9 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 
 | Download | Use it to |
 | --- | --- |
-| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.0/DL_0.1.0_x64-setup.exe) | Install DL for the current Windows user. |
-| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.0/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
-| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.0/SHA256SUMS.txt) | Verify the downloaded files. |
+| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.1/DL_0.1.1_x64-setup.exe) | Install DL for the current Windows user. |
+| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.1/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
+| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.1/SHA256SUMS.txt) | Verify the downloaded files. |
 
 ## Get started
 
@@ -52,12 +52,15 @@ In **Profiles**, choose a preset or duplicate it to make your own. Use **Preview
 
 Preset names describe the settings they request. Performance varies with hardware, drivers, and the Roblox Player version. The FastFlags guide lists available controls and live verification results. [FastFlags guide](FASTFLAGS.md)
 
-<details>
-<summary>Interface preview</summary>
+## Screenshots
 
-![The Graphics page in the compact layout, showing renderer preferences](verification/compact.png)
+| Home | FastFlag editor |
+| --- | --- |
+| ![Home with the Launch Deepwoken button over the official snow thumbnail](verification/readme-home.webp) | ![FastFlag editor listing name and value rows with add, paste, import and export controls](verification/readme-editor.webp) |
+| **Use at your own risk** | **Compact Graphics layout** |
+| ![Use at your own risk tab with the No fog, No grass and Still grass presets](verification/readme-risk.webp) | ![The Graphics page in the compact layout, showing renderer preferences](verification/readme-compact.webp) |
 
-</details>
+Screenshots use sample data.
 
 ## Installation and data
 
