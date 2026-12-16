@@ -361,6 +361,7 @@
        {:else if snap.running}<small>Join status unavailable · Check the Player</small>
        {:else if prefs.deepbind&&snap.deepbind}<small>Deepbind opens with Deepwoken</small>{/if}
       </div>
+      <small class="credit">Art · taromilkte_a · Official Deepwoken thumbnail</small>
      </section>
      {@render task()}
      <section class="summary pane">

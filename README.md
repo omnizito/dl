@@ -7,7 +7,7 @@
 
   <p><a href="https://github.com/omnizito/dl/releases/latest"><strong>Download for Windows</strong></a> · <a href="FASTFLAGS.md">FastFlags guide</a> · <a href="BUILD.md">Build from source</a></p>
 
-  <img src="assets/tide.webp" width="800" alt="A moonlit coast with a lone traveler and a distant lighthouse">
+  <img src="assets/deepwoken.webp" width="800" alt="Official Deepwoken thumbnail by taromilkte_a: a glowing creature in teal depths">
 </div>
 
 ## Download

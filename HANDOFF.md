@@ -13,7 +13,7 @@
 
 - **FastFlags** has three tabs. *Reviewed* keeps the earlier controls. *Use at your own risk* enables gray sky, paused voxelizer (No fog preset), grass distance and motion, and geometry distances with whole-number ranges validated in `core/src/flags.rs`. *Editor* is a Froststrap-style raw editor with paste (JSON or single lines), JSON file import and export, and copy. Only the 18 allowlisted identifiers are kept. DirectX 12 stays unavailable because no allowlisted selector exists.
 - **Deepbind**: Settings → General can find or choose `Deepbind*.exe` with a native dialog (never through IPC) and open it after the Player starts. A Deepbind failure never fails the launch.
-- **Home artwork** replaced with the official Deepwoken game image. See the commit for the source.
+- **Home artwork** is now `assets/deepwoken.webp`, an official Deepwoken thumbnail (universe 1359573625, image 114353313230239, artist taromilkte_a) from the Roblox thumbnails API at its maximum 768×432. It matched the existing teal palette, so colors were unchanged. The primary thumbnail is a gray snow scene that would need a palette change. The credit is shown on the hero. The AI-made `tide.webp` was removed.
 - Checked on Linux only: `npm run check`, `npm run build`, `cargo check --workspace --tests --target x86_64-pc-windows-msvc`, a scratch run of the new validation rules and a mocked-bridge render of the new views. `cargo test`, the packaged UI test (new risk and editor steps) and a live launch with Deepbind still need a Windows run. No new flag has visual evidence in Deepwoken.
 
 ## Architecture
