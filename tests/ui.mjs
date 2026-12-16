@@ -44,7 +44,8 @@ async function retry(fn,timeout=14000){
  throw err??new Error('Timed out waiting for test state')
 }
 try{
- await retry(async()=> (await fetch(endpoint+'/json/version')).ok)
+ // A cold WebView2 start on a fresh machine can take longer than later steps.
+ await retry(async()=> (await fetch(endpoint+'/json/version')).ok,60000)
  browser=await chromium.connectOverCDP(endpoint)
  page=await retry(()=>browser.contexts().flatMap(c=>c.pages()).find(p=>p.url().startsWith('http://tauri.localhost')||p.url().startsWith('https://tauri.localhost')))
  page.setDefaultTimeout(5000)
