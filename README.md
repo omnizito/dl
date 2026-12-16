@@ -30,6 +30,9 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 
 - **Graphics profiles** with built-in presets, custom profiles, JSON import and export, and a side-by-side comparison.
 - **Quality level from 1 to 21**, texture tiers, MSAA, DPI scaling, and fullscreen behavior. Graphics, FastFlags, and Optimization share the same profile.
+- **FastFlag editor** in **FastFlags → Editor**. Add, edit and delete flags, paste a JSON object or single lines such as `Name=Value`, import or export a `.json` file, or copy the profile as JSON or lines. Only flags on the Roblox allowlist are kept, because Roblox ignores the rest.
+- **Use at your own risk** flags in **FastFlags**: No fog (gray sky with the paused voxelizer), grass distance and motion, and geometry detail distances. Their effect in Deepwoken is unverified, and they can hide visual cues.
+- **Deepbind** can open alongside Deepwoken. Set it up in **Settings → General**.
 - **Renderer preferences** for DirectX 11, Vulkan, and OpenGL, alongside Automatic. Roblox can choose to fall back. DL displays the requested renderer in the interface.
 - **Installation management** with update checks, cancellation, file verification, repair, and removal of the dedicated Player.
 - **Local diagnostics** with optional session duration, Player CPU, and peak RAM. Attach a matching PresentMon CSV for frame statistics.

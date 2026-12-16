@@ -161,6 +161,14 @@ mod tests {
     }
 }
 
+/// Start a program in its own folder. ShellExecute also handles a UAC prompt if the program requests one.
+pub fn run(exe:&Path)->Result<()> {
+    let dir=exe.parent().context("Unsupported program path")?;
+    let code=unsafe {ShellExecuteW(null_mut(),wide("open").as_ptr(),wide(exe).as_ptr(),null(),wide(dir).as_ptr(),SW_SHOWNORMAL)};
+    ensure!(code as isize>32,"Windows could not start {}",exe.display());
+    Ok(())
+}
+
 fn shell_open(target:&OsStr)->Result<()> {
     let code=unsafe {ShellExecuteW(null_mut(),wide("open").as_ptr(),wide(target).as_ptr(),null(),null(),SW_SHOWNORMAL)};
     ensure!(code as isize>32,"Windows could not open this location");

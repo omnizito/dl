@@ -25,7 +25,9 @@
         }
       ],
       "reason": "",
-      "src": "Fishstrap"
+      "src": "Fishstrap",
+      "risk": false,
+      "range": null
     },
     {
       "key": "vk",
@@ -37,9 +39,18 @@
       "description": "A lower-level graphics API that requires a compatible driver.",
       "benefit": "May change driver overhead on compatible hardware.",
       "cost": "Possible fallback, visual errors or startup failure.",
-      "options": [{"label": "Prefer Vulkan", "values": ["True"]}],
+      "options": [
+        {
+          "label": "Prefer Vulkan",
+          "values": [
+            "True"
+          ]
+        }
+      ],
       "reason": "",
-      "src": "Fishstrap"
+      "src": "Fishstrap",
+      "risk": false,
+      "range": null
     },
     {
       "key": "gl",
@@ -51,9 +62,18 @@
       "description": "A cross-platform API with vendor-specific Windows drivers.",
       "benefit": "A potential alternative for older hardware.",
       "cost": "Windows support and stability are uncertain.",
-      "options": [{"label": "Prefer OpenGL", "values": ["True"]}],
+      "options": [
+        {
+          "label": "Prefer OpenGL",
+          "values": [
+            "True"
+          ]
+        }
+      ],
       "reason": "",
-      "src": "Roblox"
+      "src": "Roblox",
+      "risk": false,
+      "range": null
     },
     {
       "key": "quality",
@@ -66,30 +86,137 @@
       "benefit": "Lower levels may reduce rendering work on slower hardware.",
       "cost": "A fixed level can reduce detail and override adaptive quality.",
       "options": [
-        {"label": "1", "values": ["1"]},
-        {"label": "2", "values": ["2"]},
-        {"label": "3", "values": ["3"]},
-        {"label": "4", "values": ["4"]},
-        {"label": "5", "values": ["5"]},
-        {"label": "6", "values": ["6"]},
-        {"label": "7", "values": ["7"]},
-        {"label": "8", "values": ["8"]},
-        {"label": "9", "values": ["9"]},
-        {"label": "10", "values": ["10"]},
-        {"label": "11", "values": ["11"]},
-        {"label": "12", "values": ["12"]},
-        {"label": "13", "values": ["13"]},
-        {"label": "14", "values": ["14"]},
-        {"label": "15", "values": ["15"]},
-        {"label": "16", "values": ["16"]},
-        {"label": "17", "values": ["17"]},
-        {"label": "18", "values": ["18"]},
-        {"label": "19", "values": ["19"]},
-        {"label": "20", "values": ["20"]},
-        {"label": "21", "values": ["21"]}
+        {
+          "label": "1",
+          "values": [
+            "1"
+          ]
+        },
+        {
+          "label": "2",
+          "values": [
+            "2"
+          ]
+        },
+        {
+          "label": "3",
+          "values": [
+            "3"
+          ]
+        },
+        {
+          "label": "4",
+          "values": [
+            "4"
+          ]
+        },
+        {
+          "label": "5",
+          "values": [
+            "5"
+          ]
+        },
+        {
+          "label": "6",
+          "values": [
+            "6"
+          ]
+        },
+        {
+          "label": "7",
+          "values": [
+            "7"
+          ]
+        },
+        {
+          "label": "8",
+          "values": [
+            "8"
+          ]
+        },
+        {
+          "label": "9",
+          "values": [
+            "9"
+          ]
+        },
+        {
+          "label": "10",
+          "values": [
+            "10"
+          ]
+        },
+        {
+          "label": "11",
+          "values": [
+            "11"
+          ]
+        },
+        {
+          "label": "12",
+          "values": [
+            "12"
+          ]
+        },
+        {
+          "label": "13",
+          "values": [
+            "13"
+          ]
+        },
+        {
+          "label": "14",
+          "values": [
+            "14"
+          ]
+        },
+        {
+          "label": "15",
+          "values": [
+            "15"
+          ]
+        },
+        {
+          "label": "16",
+          "values": [
+            "16"
+          ]
+        },
+        {
+          "label": "17",
+          "values": [
+            "17"
+          ]
+        },
+        {
+          "label": "18",
+          "values": [
+            "18"
+          ]
+        },
+        {
+          "label": "19",
+          "values": [
+            "19"
+          ]
+        },
+        {
+          "label": "20",
+          "values": [
+            "20"
+          ]
+        },
+        {
+          "label": "21",
+          "values": [
+            "21"
+          ]
+        }
       ],
       "reason": "",
-      "src": "Fishstrap"
+      "src": "Fishstrap",
+      "risk": false,
+      "range": null
     },
     {
       "key": "texture",
@@ -133,11 +260,13 @@
         }
       ],
       "reason": "",
-      "src": "Bloxstrap"
+      "src": "Bloxstrap",
+      "risk": false,
+      "range": null
     },
     {
       "key": "geometry",
-      "category": "Geometry and Level of Detail",
+      "category": "Use at your own risk",
       "label": "Geometry switching distances",
       "ids": [
         "DFIntCSGLevelOfDetailSwitchingDistance",
@@ -145,41 +274,56 @@
         "DFIntCSGLevelOfDetailSwitchingDistanceL23",
         "DFIntCSGLevelOfDetailSwitchingDistanceL34"
       ],
-      "description": "Control when solid geometry changes detail tiers.",
-      "benefit": "Earlier transitions could reduce distant geometry work.",
-      "cost": "Can cause popping or obscure landmarks.",
+      "description": "Distances in studs where solid geometry switches to lower detail. 0 switches immediately.",
+      "benefit": "Lower distances can reduce distant geometry work.",
+      "cost": "Can cause popping, simplified buildings or hidden landmarks. Effect on Deepwoken is unverified.",
       "options": [],
-      "reason": "No current safe distance range was established for these four thresholds.",
-      "src": "Fishstrap"
+      "reason": "",
+      "src": "Fishstrap",
+      "range": [
+        0,
+        10000
+      ],
+      "risk": true
     },
     {
       "key": "grass",
-      "category": "Grass",
+      "category": "Use at your own risk",
       "label": "Grass rendering distance",
       "ids": [
         "FIntFRMMinGrassDistance",
         "FIntFRMMaxGrassDistance"
       ],
-      "description": "Control the near and far distances for terrain grass.",
+      "description": "Near and far distances for terrain grass. 0 for both removes rendered grass.",
       "benefit": "Shorter distances may reduce vegetation workload.",
-      "cost": "Changing cover can affect combat readability.",
+      "cost": "Changes cover and can affect readability in combat. Effect on Deepwoken is unverified.",
       "options": [],
-      "reason": "No reliable current bounds or Deepwoken terrain coverage were verified.",
-      "src": "Roblox"
+      "reason": "",
+      "src": "Roblox",
+      "range": [
+        0,
+        1000
+      ],
+      "risk": true
     },
     {
       "key": "movement",
-      "category": "Grass",
+      "category": "Use at your own risk",
       "label": "Grass motion",
       "ids": [
         "FIntGrassMovementReducedMotionFactor"
       ],
-      "description": "Adjust how reduced motion affects animated grass.",
+      "description": "Scales how much animated grass moves. 0 stops grass motion.",
       "benefit": "Intended for motion comfort.",
-      "cost": "No verified impact on frame times.",
+      "cost": "The unit is undocumented. No verified impact on frame times.",
       "options": [],
-      "reason": "The unit and valid range are unconfirmed.",
-      "src": "Roblox"
+      "reason": "",
+      "src": "Roblox",
+      "range": [
+        0,
+        1000
+      ],
+      "risk": true
     },
     {
       "key": "msaa",
@@ -212,7 +356,9 @@
         }
       ],
       "reason": "",
-      "src": "Bloxstrap"
+      "src": "Bloxstrap",
+      "risk": false,
+      "range": null
     },
     {
       "key": "dpi",
@@ -233,7 +379,9 @@
         }
       ],
       "reason": "",
-      "src": "Bloxstrap"
+      "src": "Bloxstrap",
+      "risk": false,
+      "range": null
     },
     {
       "key": "fullscreen",
@@ -254,35 +402,55 @@
         }
       ],
       "reason": "",
-      "src": "Bloxstrap"
+      "src": "Bloxstrap",
+      "risk": false,
+      "range": null
     },
     {
       "key": "sky",
-      "category": "Experimental",
+      "category": "Use at your own risk",
       "label": "Gray sky",
       "ids": [
         "FFlagDebugSkyGray"
       ],
-      "description": "A diagnostic sky replacement.",
-      "benefit": "No established performance benefit.",
-      "cost": "Changes the appearance of the experience.",
-      "options": [],
-      "reason": "Debug visualization is outside DL’s performance scope.",
-      "src": "Roblox"
+      "description": "Replace the sky with a flat gray diagnostic sky. Used with Pause voxelizer for the No fog preset.",
+      "benefit": "Commonly used to reduce fog and atmosphere. No established performance benefit.",
+      "cost": "Changes the look of the experience. Roblox can ignore or remove this debug flag.",
+      "options": [
+        {
+          "label": "Gray sky",
+          "values": [
+            "True"
+          ]
+        }
+      ],
+      "reason": "",
+      "src": "Roblox",
+      "risk": true,
+      "range": null
     },
     {
       "key": "voxel",
-      "category": "Experimental",
+      "category": "Use at your own risk",
       "label": "Pause voxelizer",
       "ids": [
         "DFFlagDebugPauseVoxelizer"
       ],
-      "description": "A debug control for scene lighting updates.",
-      "benefit": "No reliable benchmark evidence.",
-      "cost": "May leave lighting stale or hide visual cues.",
-      "options": [],
-      "reason": "DL avoids disabling scene updates or gameplay information.",
-      "src": "Roblox"
+      "description": "Pause scene lighting voxel updates. Used with Gray sky for the No fog preset.",
+      "benefit": "Commonly used to reduce fog. No reliable benchmark evidence.",
+      "cost": "Lighting can stay stale between areas, and visual cues can be hidden or misleading.",
+      "options": [
+        {
+          "label": "Pause voxelizer",
+          "values": [
+            "True"
+          ]
+        }
+      ],
+      "reason": "",
+      "src": "Roblox",
+      "risk": true,
+      "range": null
     }
   ]
 }

@@ -3,6 +3,7 @@ mod platform;
 mod sessions;
 mod config;
 mod player;
+mod companion;
 
 use anyhow::{Context,Result,bail,ensure};
 use config::{Config,Preferences};
@@ -23,8 +24,12 @@ pub enum WindowAction {Minimize,Maximize,Drag,Tray,Quit}
 pub enum Request {
     Window(WindowAction),Direct,Snapshot,Cancel,Check,Auto,Launch,Install,Verify,Repair,Uninstall,
     Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
-    Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv
+    Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv,
+    ExportFlags(dl_core::flags::Flags),Companion(Companion)
 }
+
+#[derive(Deserialize)]
+pub enum Companion { Detect, Choose, Clear }
 
 #[derive(Deserialize)]
 pub enum Folder { Configuration, Installation, Logs, Exports }
@@ -124,7 +129,7 @@ impl Launcher {
             "latest":state.latest.as_ref().map(|v|&v.version),"standard":platform::standard(),
             "status":state.failed.unwrap_or(status),"hardware":state.hardware,"log":state.log,
             "sessions":state.sessions,"blocked":c.blocked,"checked":c.checked,"running":state.running,
-            "warning":state.warning,"appUpdates":false})
+            "warning":state.warning,"appUpdates":false,"deepbind":c.deepbind})
     }
 
     fn configure(&self,change:impl FnOnce(&mut Config))->Result<Value>{
@@ -200,6 +205,17 @@ impl Launcher {
             Reset=>{self.configure(|c|c.settings=Preferences::default())?; Ok(json!("Settings restored"))}
             Library(next)=>self.configure(|c|c.library=next),
             Export(p)=>{p.validate()?;self.export("profile","json",&serde_json::to_vec_pretty(&p)?)}
+            ExportFlags(f)=>{flags::validate(&f)?;self.export("fastflags","json",&serde_json::to_vec_pretty(&f)?)}
+            Companion(action)=>{
+                let path=match action{
+                    self::Companion::Detect=>Some(companion::detect().context("Deepbind was not found in the usual install folders. Choose it manually.")?),
+                    self::Companion::Choose=>match companion::choose()?{Some(p)=>Some(p),None=>return Ok(Value::Null)},
+                    self::Companion::Clear=>None
+                };
+                let found=path.as_ref().map(|p|p.display().to_string());
+                self.configure(|c|{if path.is_none(){c.settings.deepbind=false}c.deepbind=path})?;
+                Ok(json!(found.map_or("Deepbind removed".into(),|p|format!("Deepbind set · {p}"))))
+            }
             Csv=>self.export("sessions","csv",&sessions::export(&self.state().sessions)?),
             Frames(time)=>self.attach(time),
             Location(custom)=>self.change_location(custom),

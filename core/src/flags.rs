@@ -8,7 +8,8 @@ pub type Flags=BTreeMap<String,String>;
 #[derive(Deserialize)]
 pub struct Registry{pub items:Vec<Group>,pub sources:BTreeMap<String,String>}
 #[derive(Deserialize)]
-pub struct Group{pub key:String,pub category:String,pub label:String,pub ids:Vec<String>,pub options:Vec<OptionSet>,pub reason:String}
+pub struct Group{pub key:String,pub category:String,pub label:String,pub ids:Vec<String>,pub options:Vec<OptionSet>,pub reason:String,
+    #[serde(default)] pub risk:bool,#[serde(default)] pub range:Option<(i64,i64)>}
 #[derive(Deserialize)]
 pub struct OptionSet{pub values:Vec<String>}
 pub const JSON:&str=include_str!("../registry.json");
@@ -21,6 +22,14 @@ pub fn validate(flags:&Flags)->Result<()>{
     for group in &registry().items{
         if !group.ids.iter().any(|id|flags.contains_key(id)){continue}
         ensure!(group.reason.is_empty(),"{} is unsupported. {}",group.key,group.reason);
+        if let Some((min,max))=group.range{
+            // Distance and factor groups accept each identifier on its own as a canonical whole number.
+            for (id,value) in group.ids.iter().filter_map(|id|flags.get(id).map(|v|(id,v))){
+                ensure!(whole(value).is_some_and(|n|(min..=max).contains(&n)),"{id} must be a whole number from {min} through {max}");
+                recognized+=1
+            }
+            continue
+        }
         ensure!(group.options.iter().any(|op|op.values.len()==group.ids.len() && group.ids.iter().zip(&op.values).all(|(id,v)|flags.get(id)==Some(v))),"Incomplete or invalid {} override",group.key);
         recognized+=group.ids.len()
     }
@@ -28,6 +37,7 @@ pub fn validate(flags:&Flags)->Result<()>{
     ensure!(flags.keys().filter(|id|id.starts_with("FFlagDebugGraphicsPrefer")).count()<=1,"Renderer preferences conflict");
     Ok(())
 }
+fn whole(value:&str)->Option<i64>{value.parse::<i64>().ok().filter(|n|n.to_string()==value)}
 pub fn requested_renderer(flags:&Flags)->&'static str{
     registry().items.iter()
         .filter(|group|group.category=="Rendering")

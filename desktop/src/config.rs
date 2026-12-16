@@ -8,19 +8,21 @@ use std::{collections::BTreeSet,path::PathBuf};
 pub struct Preferences {
     theme:String,accent:String,intensity:u8,blur:u8,opaque:bool,motion:bool,performance:bool,
     pub auto_update:bool,pub tray:bool,close:bool,pub remember:bool,notifications:bool,
-    pub startup:bool,pub record:bool,collapsed:bool
+    pub startup:bool,pub record:bool,collapsed:bool,
+    #[serde(default)] pub deepbind:bool
 }
 impl Default for Preferences {
     fn default()->Self {Self{theme:"Dark".into(),accent:"#76e5c4".into(),intensity:68,blur:16,
         opaque:false,motion:false,performance:false,auto_update:true,tray:false,close:false,
-        remember:true,notifications:true,startup:false,record:false,collapsed:false}}
+        remember:true,notifications:true,startup:false,record:false,collapsed:false,deepbind:false}}
 }
 
 #[derive(Deserialize,Serialize,Clone,Default)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub library:Library,pub settings:Preferences,pub parent:Option<PathBuf>,
-    pub blocked:BTreeSet<String>,pub checked:Option<u64>
+    pub blocked:BTreeSet<String>,pub checked:Option<u64>,
+    #[serde(default)] pub deepbind:Option<PathBuf>
 }
 
 impl Config {
@@ -31,6 +33,7 @@ impl Config {
         ensure!(p.accent.len()==7 && p.accent.starts_with('#') && p.accent.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit),"Invalid accent color");
         ensure!(p.intensity<=100 && p.blur<=30,"Appearance out of range");
         ensure!(!p.close || (!p.tray && !p.record),"Close after launching conflicts with tray or recording");
+        ensure!(!p.deepbind || self.deepbind.is_some(),"Choose the Deepbind program first");
         ensure!(self.blocked.iter().all(|id|flags::registry().items.iter().any(|g|g.ids.contains(id))),"Unrecognized compatibility record");
         Ok(())
     }

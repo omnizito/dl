@@ -91,7 +91,16 @@ impl Launcher {
         self.state().running=true;
         self.record("Started dedicated Player · Join status unavailable");
         self.monitor(child,session,emit);
-        Ok(json!("Player started. Check the Roblox window for sign-in and join status."))
+        // Deepbind is optional. A failure to open it never affects the Player launch.
+        let companion=match (config.settings.deepbind,config.deepbind.as_deref()){
+            (true,Some(path))=>match companion::open(path){
+                Ok(true)=>{self.record("Opened Deepbind");" Deepbind opened.".to_owned()}
+                Ok(false)=>" Deepbind is already running.".to_owned(),
+                Err(e)=>{self.record("Deepbind could not be opened");format!(" Deepbind could not be opened. {e}")}
+            },
+            _=>String::new()
+        };
+        Ok(json!(format!("Player started. Check the Roblox window for sign-in and join status.{companion}")))
     }
 
     fn verify(&self,dl:&Installation,v:&Version,emit:&Emit)->Result<()> {

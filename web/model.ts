@@ -7,12 +7,12 @@ export type Profile = {name:string,flags:Flags}
 export type Library = {profiles:Profile[],active:string,default:string}
 export type Preferences = {
  theme:'Dark'|'Light'|'System', accent:string, intensity:number, blur:number,
- opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean
+ opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean,deepbind:boolean
 }
 export type Session = {time:number,pid:number,profile:string,api:string,version:string,duration:number,cpu:number|null,ram:number|null,flags:Flags,frames:number[],fps:number|null,low:number|null,lowPointOne:number|null}
 export type Snapshot={
  library:Library,settings:Preferences,builtins:Profile[],path:string,custom:boolean,version:string,installed:string|null,latest:string|null,standard:string|null,
- status:string,hardware:Record<string,string>,log:string[],sessions:Session[],blocked:string[],checked:number|null,running:boolean,warning:string|null,appUpdates:boolean
+ status:string,hardware:Record<string,string>,log:string[],sessions:Session[],blocked:string[],checked:number|null,running:boolean,warning:string|null,appUpdates:boolean,deepbind:string|null
 }
 export type Progress={phase:string,done?:number,total?:number,name?:string,speed?:number,attempt?:number,ended?:boolean,auto?:boolean,error?:string|null}
 export async function subscribe(receive:(event:Progress)=>void){
@@ -44,7 +44,59 @@ export function selectRenderer(flags:Flags,group?:Group):Flags{
  return next
 }
 export const equal=(a:Flags,b:Flags)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k])
-export const count=(f:Flags)=>groups.filter(g=>choice(g,f)>=0).length
+/** Range groups are enabled when any identifier is present. Option groups need a complete tuple. */
+export const active=(g:Group,f:Flags)=>g.range?g.ids.some(id=>id in f):choice(g,f)>=0
+export const count=(f:Flags)=>groups.filter(g=>active(g,f)).length
+export const allowlisted=new Set(groups.flatMap(g=>g.ids))
+export const owner=(id:string)=>groups.find(g=>g.ids.includes(id))
+/** Mirrors the Rust validation so the editor can explain a value before saving. */
+export function problem(id:string,flags:Flags):string{
+ const g=owner(id)
+ if(!g)return 'Not on the Roblox allowlist. Roblox ignores it, so DL does not write it.'
+ const value=flags[id]
+ if(g.range){
+  const [min,max]=g.range,n=Number(value)
+  return /^-?\d+$/.test(value)&&String(n)===value&&n>=min&&n<=max?'':`Use a whole number from ${min} through ${max}.`
+ }
+ if(choice(g,flags)<0){
+  const accepted=g.options.map(o=>o.values[g.ids.indexOf(id)]).filter((v,i,a)=>a.indexOf(v)===i)
+  if(!accepted.includes(value))return 'Accepted values · '+accepted.join(', ')
+  return 'Also requires '+g.ids.filter(other=>other!==id).join(', ')
+ }
+ if(id.startsWith('FFlagDebugGraphicsPrefer')&&Object.keys(flags).filter(k=>k.startsWith('FFlagDebugGraphicsPrefer')).length>1)return 'Choose one renderer preference.'
+ return ''
+}
+const normalize=(v:unknown)=>typeof v==='boolean'?(v?'True':'False'):typeof v==='number'&&Number.isFinite(v)?String(v):typeof v==='string'?(/^(true|false)$/i.test(v.trim())?v.trim()[0].toUpperCase()+v.trim().slice(1).toLowerCase():v.trim()):null
+/**
+ * Accepts Froststrap and Bloxstrap style input: a JSON object, a DL profile, or single lines such as
+ * "Name": "Value", Name=Value or Name: Value. Only allowlisted identifiers are kept.
+ */
+export function parseFlags(text:string){
+ const found:Flags={},skipped:string[]=[],invalid:string[]=[]
+ const take=(name:string,raw:unknown)=>{
+  const value=normalize(raw)
+  if(value===null||!/^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(name)){invalid.push(name);return}
+  if(allowlisted.has(name))found[name]=value;else skipped.push(name)
+ }
+ const body=text.trim()
+ if(body.length>65536)throw Error('Input exceeds 64 KiB')
+ let json:unknown
+ try{json=JSON.parse(body.startsWith('{')?body:'{'+body.replace(/,\s*$/,'')+'}')}catch{json=undefined}
+ if(json&&typeof json==='object'&&!Array.isArray(json)){
+  const record=json as Record<string,unknown>
+  const source=record.flags&&typeof record.flags==='object'&&typeof record.name==='string'?record.flags as Record<string,unknown>:record
+  for(const [k,v] of Object.entries(source))take(k,v)
+ }else{
+  for(const line of body.split(/\r?\n/)){
+   const clean=line.trim().replace(/,$/,'')
+   if(!clean||clean==='{'||clean==='}'||clean.startsWith('//'))continue
+   const m=/^"?([A-Za-z][A-Za-z0-9_]*)"?\s*(?:[:=]|\s)\s*"?(.*?)"?$/.exec(clean)
+   if(m)take(m[1],m[2]);else invalid.push(clean.slice(0,40))
+  }
+ }
+ return {flags:found,skipped,invalid}
+}
+export const lines=(f:Flags)=>Object.entries(f).map(([k,v])=>`${k}=${v}`).join('\n')
 export const bytes=(n:number)=>(n/1048576).toFixed(1)+' MB'
 export const desc:Record<string,string>={
  'Default':'Let Roblox choose all graphics settings.',

@@ -9,6 +9,13 @@
 - The earlier Default → Low-End PC → Default comparison showed softer tree bark on Low-End PC. The last two sessions saved duration, CPU and peak RAM locally. No FPS capture or performance improvement was established. Default is restored and recording is off.
 - No conventional standard Player was installed. Both Roblox protocols pointed to Froststrap. Its older signed Player was left closed. The separate executable, overrides and shared `GlobalBasicSettings_13.xml` hashes were unchanged across the comparison. Roblox may share settings, caches and sign-in.
 
+## Unreleased changes (after 0.1.0)
+
+- **FastFlags** has three tabs. *Reviewed* keeps the earlier controls. *Use at your own risk* enables gray sky, paused voxelizer (No fog preset), grass distance and motion, and geometry distances with whole-number ranges validated in `core/src/flags.rs`. *Editor* is a Froststrap-style raw editor with paste (JSON or single lines), JSON file import and export, and copy. Only the 18 allowlisted identifiers are kept. DirectX 12 stays unavailable because no allowlisted selector exists.
+- **Deepbind**: Settings → General can find or choose `Deepbind*.exe` with a native dialog (never through IPC) and open it after the Player starts. A Deepbind failure never fails the launch.
+- **Home artwork** replaced with the official Deepwoken game image. See the commit for the source.
+- Checked on Linux only: `npm run check`, `npm run build`, `cargo check --workspace --tests --target x86_64-pc-windows-msvc`, a scratch run of the new validation rules and a mocked-bridge render of the new views. `cargo test`, the packaged UI test (new risk and editor steps) and a live launch with Deepbind still need a Windows run. No new flag has visual evidence in Deepwoken.
+
 ## Architecture
 
 - `src-tauri/src/main.rs` owns the Tauri 2 window, local-origin checks, tray and single-instance handling. `desktop/src/lib.rs` validates typed requests and persists state under `%LOCALAPPDATA%\DeepwokenLauncher`. `player.rs` serializes installation and launch work. `platform.rs` and `sessions.rs` handle Windows integration and optional diagnostics.

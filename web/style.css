@@ -194,3 +194,20 @@ dialog .actions{justify-content:flex-end}
 }
 @media(max-height:650px){.hero{flex-basis:240px;padding-block:22px}.navitem{height:38px}.brand{height:56px}.home .bottom{min-height:146px}.info{gap:8px}main.home{gap:11px}aside{overflow-y:auto;scrollbar-width:none}header{height:46px}.summary{min-height:74px;padding-block:6px}}
 @media(forced-colors:active){button,aside,.pane,.switch{border:1px solid ButtonText}.switch span{background:ButtonText}.hero:before{background:Canvas}.logo{forced-color-adjust:none}.navitem[aria-current],.chosen{outline:2px solid Highlight}}
+/* FastFlag editor and risk section */
+.risk{border-color:color-mix(in srgb,var(--warn) 38%,transparent)}
+.risk h3{gap:9px;color:var(--warn)}.risk h3 svg{color:var(--warn)}
+.risk p{margin:8px 0;font-size:12.5px}
+.tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:12px 0 6px}
+.numbers label{display:flex;flex-direction:column;gap:5px}
+.numbers input,.erow input,dialog input,dialog textarea{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--stroke);background:var(--hot);color:var(--fg);font:12px Consolas,monospace;user-select:text}
+dialog label{display:flex;flex-direction:column;gap:7px}
+dialog textarea{resize:vertical;min-height:150px}
+.editor{padding:8px 12px}
+.erow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--stroke)}
+.erow:last-child{border-bottom:0}
+.erow code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.erow small{grid-column:1/-1}
+.erow.bad input{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
+.ehead{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:4px 0 8px}

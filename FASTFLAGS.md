@@ -17,6 +17,24 @@ Reviewed on 16 December 2026 for DL 0.1.0. DL resolves the current production de
 | Disable DPI scaling | `DFFlagDisableDPIScale` | `"True"` |
 | Alternate Alt+Enter handling | `FFlagHandleAltEnterFullscreenManually` | `"False"` |
 
+### Use at your own risk
+
+These groups are on the Roblox allowlist but change what the scene shows. They appear only in **FastFlags → Use at your own risk**, never in Graphics or the built-in profiles. Range groups accept each identifier on its own as a canonical whole number, so `"07"`, `"1.5"` and numbers outside the range fail.
+
+| Control | Identifiers | Accepted strings |
+| --- | --- | --- |
+| Gray sky | `FFlagDebugSkyGray` | `"True"` |
+| Pause voxelizer | `DFFlagDebugPauseVoxelizer` | `"True"` |
+| Geometry switching distances | `DFIntCSGLevelOfDetailSwitchingDistance`, `…L12`, `…L23`, `…L34` | `"0"` through `"10000"` each |
+| Grass rendering distance | `FIntFRMMinGrassDistance`, `FIntFRMMaxGrassDistance` | `"0"` through `"1000"` each |
+| Grass motion | `FIntGrassMovementReducedMotionFactor` | `"0"` through `"1000"` |
+
+Presets: **No fog** writes Gray sky and Pause voxelizer together, the combination commonly used by other launchers to remove fog. **No grass** sets both grass distances to `0`. **Still grass** sets the motion factor to `0`. **Lowest geometry detail** sets all four distances to `0`. None of these were tested in Deepwoken for this release. Paused voxel lighting can stay stale between areas. The ranges are DL's input bounds, not documented Roblox limits.
+
+### FastFlag editor
+
+**FastFlags → Editor** lists the active draft as name and value rows, similar to Froststrap's editor. Paste accepts a JSON object, a DL profile or single lines such as `Name=Value`, `Name: Value` or `"Name": "Value",`. JSON booleans and numbers become strings (`true` → `"True"`). Identifiers outside the 18 allowlisted names are skipped and counted, because Roblox ignores them. Rows with a value Rust would reject show the reason before saving. **Export JSON file** writes a flat `fastflags-<time>.json` to the Exports folder after validation, and the copy buttons place JSON or lines on the clipboard.
+
 Automatic leaves renderer selection to Roblox. DirectX 11 requests a preference and can fall back. Lower texture tiers trade material detail for a potentially lighter workload. Single sampling can leave jagged edges. Native-resolution rendering can increase GPU load on a scaled display. Fullscreen behavior varies by system. No setting makes a performance guarantee.
 
 **Example import** for a texture-only comparison
@@ -37,12 +55,11 @@ A flat object containing just the flag pairs also works. Files are limited to 64
 
 | Group | Reason |
 | --- | --- |
-| DirectX 12 | No reviewed selector on the published list. |
-| Geometry transitions | No reviewed bounds for the four related distance thresholds. |
-| Grass distance and movement | Distance bounds, motion units and actual terrain coverage remain uncertain. |
-| Gray sky and paused voxelizer | Debug changes can alter the scene or leave lighting stale. DL does not enable them. |
+| DirectX 12 | No selector is on the Roblox allowlist, so no flag can request it. |
 
-The full registry contains 13 groups covering 18 identifiers. Eight groups with nine identifiers are writable. A profile can request one renderer at a time. Automatic removes renderer preferences. **Settings → Advanced → Recheck** reads the first post of the [Roblox Fast Flag allowlist](https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569/). A successful check stores the missing identifiers and a timestamp. A profile containing a missing identifier is blocked before installation. Disable it or choose Default. A failed check leaves the previous result intact. The check cannot add new controls or prove an effect.
+Geometry, grass and the two debug flags moved to **Use at your own risk** with the bounds above. Their uncertainty remains: no bounds are documented by Roblox, and no effect was verified in Deepwoken.
+
+The full registry contains 13 groups covering all 18 allowlisted identifiers. Every group is writable. A profile can request one renderer at a time. Automatic removes renderer preferences. **Settings → Advanced → Recheck** reads the first post of the [Roblox Fast Flag allowlist](https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569/). A successful check stores the missing identifiers and a timestamp. A profile containing a missing identifier is blocked before installation. Disable it or choose Default. A failed check leaves the previous result intact. The check cannot add new controls or prove an effect.
 
 ## Evidence and maintenance
 

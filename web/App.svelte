@@ -1,19 +1,27 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {rpc,subscribe,api,bytes,choice,count,desc,equal,groups,registry,renderers,selectRenderer,update,type Group,type Snapshot,type Library,type Profile,type Flags,type Progress,type Preferences} from './model'
+ import {rpc,subscribe,api,active,allowlisted,bytes,choice,count,desc,equal,groups,lines,parseFlags,registry,renderers,selectRenderer,update,problem as flagProblem,type Group,type Snapshot,type Library,type Profile,type Flags,type Progress,type Preferences} from './model'
  import Icon from './Icon.svelte'
  import Select from './Select.svelte'
  import Switch from './Switch.svelte'
  import Diagnostics from './Diagnostics.svelte'
  const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings']
  const icons=['House','Flag','Monitor','Gauge','Layers','Activity','Settings']
- const sub=['','Review allowlisted local settings and preview the exact JSON.','Choose a renderer preference and adjust image quality.','Tune visual workload while preserving gameplay cues.','Choose what DL applies to the dedicated Player.','Inspect this PC and compare recorded sessions.','Make DL work the way you play.']
- const categories=[...new Set(groups.map(g=>g.category))]
+ const sub=['','Review allowlisted settings, edit raw FastFlags and preview the exact JSON.','Choose a renderer preference and adjust image quality.','Tune visual workload while preserving gameplay cues.','Choose what DL applies to the dedicated Player.','Inspect this PC and compare recorded sessions.','Make DL work the way you play.']
+ const categories=[...new Set(groups.filter(g=>!g.risk).map(g=>g.category))]
+ const riskGroups=groups.filter(g=>g.risk)
+ const flagTabs=['Reviewed','Use at your own risk','Editor']
+ const presets:{label:string,icon:string,detail:string,flags:Flags}[]=[
+  {label:'No fog',icon:'Haze',detail:'Gray sky with the paused voxelizer, the combination commonly used to remove fog and atmosphere. Lighting can stay stale after moving between areas.',flags:{FFlagDebugSkyGray:'True',DFFlagDebugPauseVoxelizer:'True'}},
+  {label:'No grass',icon:'Layers',detail:'Set the near and far grass distances to 0. Removes rendered terrain grass and the cover it gives.',flags:{FIntFRMMinGrassDistance:'0',FIntFRMMaxGrassDistance:'0'}},
+  {label:'Still grass',icon:'Waves',detail:'Set the grass motion factor to 0 so animated grass stops moving.',flags:{FIntGrassMovementReducedMotionFactor:'0'}},
+  {label:'Lowest geometry detail',icon:'Box',detail:'Switch solid geometry to its lowest detail tier at every distance. Buildings and props can look simplified.',flags:{DFIntCSGLevelOfDetailSwitchingDistance:'0',DFIntCSGLevelOfDetailSwitchingDistanceL12:'0',DFIntCSGLevelOfDetailSwitchingDistanceL23:'0',DFIntCSGLevelOfDetailSwitchingDistanceL34:'0'}}
+ ]
  const appearance=['Dark','Light','System']
  const optimization:Record<string,string>={texture:'Reduce texture workload',msaa:'Reduce edge sampling',dpi:'Render at native resolution',fullscreen:'Alternate fullscreen behavior'}
  let page=$state(0),snap=$state<Snapshot>(),failure=$state(''),message=$state(''),problem=$state(false),busy=$state(false),progress=$state<Progress>(),hidden=$state(false)
- let q=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
- let draft=$state<Flags>({}),modal=$state(''),input=$state(''),dialog:HTMLDialogElement,upload:HTMLInputElement,main:HTMLElement,after:()=>void=()=>{}
+ let q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
+ let draft=$state<Flags>({}),modal=$state(''),input=$state(''),dialog:HTMLDialogElement,upload:HTMLInputElement,flagUpload:HTMLInputElement,main:HTMLElement,after:()=>void=()=>{}
  let right=$derived(snap?.library.profiles.find(p=>p.name===compare)?.flags??{})
  let original=$derived(snap?.library.profiles.find(p=>p.name===snap?.library.active))
  let names=$derived(snap?.library.profiles.map(p=>p.name)??[])
@@ -21,7 +29,8 @@
  let status=$derived(progress?.phase||(snap?.running?'Dedicated Player running':snap?.status??'Not installed'))
  let dirty=$derived(!equal(draft,original?.flags??{}))
  let quiet=$derived(prefs?.performance||prefs?.motion||hidden||snap?.running)
- let filtered=$derived(groups.filter(g=>[g.category,g.label,g.description,...g.ids].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&(category==='All categories'||category===g.category)&&(
+ let entries=$derived(Object.entries(draft).filter(([k,v])=>(k+' '+v).toLowerCase().includes(editorQ.trim().toLowerCase())).sort(([a],[b])=>a.localeCompare(b)))
+ let filtered=$derived(groups.filter(g=>!g.risk&&[g.category,g.label,g.description,...g.ids].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&(category==='All categories'||category===g.category)&&(
  filter==='All settings'||filter==='Enabled'&&choice(g,draft)!==-1||filter==='Supported'&&!reason(g)||filter==='Unsupported'&&!!reason(g)||filter==='Modified'&&choice(g,draft)!==choice(g,original?.flags??{}))))
  let timer:ReturnType<typeof setTimeout>
  function tell(s:string,error=false){if(!error&&prefs?.notifications===false)return;clearTimeout(timer);message=s;problem=error;timer=setTimeout(()=>message='',error?11000:4100)}
@@ -73,6 +82,44 @@
  onMount(()=>{void start()})
  function reason(g:Group){return g.reason||(g.ids.some(id=>snap?.blocked.includes(id))?'Missing from the last successful allowlist check.':'')}
  function set(g:Group,n:number){if(n<0||!reason(g))draft=update(g,draft,n)}
+ function setFlag(id:string,value:string){const next={...draft};if(value==='')delete next[id];else next[id]=value.trim();draft=next}
+ function removeFlags(ids:string[]){const next={...draft};for(const id of ids)delete next[id];draft=next}
+ function toggleRisk(g:Group,on:boolean){
+  if(!on){removeFlags(g.ids);return}
+  if(reason(g))return
+  if(g.range){const next={...draft};for(const id of g.ids)next[id]??=String(g.range[0]);draft=next}else draft=update(g,draft,0)
+ }
+ const presetOn=(f:Flags)=>Object.entries(f).every(([k,v])=>draft[k]===v)
+ function togglePreset(f:Flags,on:boolean){
+  if(!on){removeFlags(Object.keys(f));return}
+  if(Object.keys(f).some(id=>riskGroups.some(g=>g.ids.includes(id)&&reason(g)))){tell('A flag in this preset is missing from the last allowlist check.',true);return}
+  draft={...draft,...f}
+ }
+ function mergeFlags(text:string){
+  try{
+   const r=parseFlags(text),n=Object.keys(r.flags).length
+   if(!n&&!r.skipped.length&&!r.invalid.length)throw Error('No FastFlags found. Paste a JSON object or lines such as Name=Value.')
+   let next={...draft}
+   if(Object.keys(r.flags).some(k=>k.startsWith('FFlagDebugGraphicsPrefer')))next=selectRenderer(next)
+   draft={...next,...r.flags}
+   const parts=[`Imported ${n} FastFlag${n===1?'':'s'}`]
+   if(r.skipped.length)parts.push(`skipped ${r.skipped.length} not on the Roblox allowlist`)
+   if(r.invalid.length)parts.push(`${r.invalid.length} unreadable`)
+   tell(parts.join(' · '),!n)
+  }catch(e){fail(e)}
+ }
+ async function loadFlags(){
+  const file=flagUpload.files?.[0];flagUpload.value=''
+  if(!file)return
+  if(file.size>65536){tell('FastFlag file exceeds 64 KiB',true);return}
+  mergeFlags(await file.text())
+ }
+ function copy(text:string,what:string){navigator.clipboard.writeText(text).then(()=>tell('Copied '+what)).catch(fail)}
+ function addFlag(){
+  const name=input.trim()
+  if(!allowlisted.has(name)){tell(name+' is not on the Roblox allowlist. Roblox ignores it, so DL does not write it.',true);return}
+  mergeFlags(JSON.stringify({[name]:input2}))
+ }
  function go(n:number){page=n;main?.scrollTo({top:0});if(n===5)refresh().catch(fail)}
  function ask(kind:string,fn:()=>void,value=''){
   input=value;modal=kind;after=fn
@@ -242,10 +289,37 @@
  </article>
 {/snippet}
 
+{#snippet riskCard(g:Group)}
+ {@const on=active(g,draft)}
+ {@const why=reason(g)}
+ <article class="pane flag">
+  <div class="flex items-center justify-between gap">
+   <div class="min-w-0"><strong>{g.label}</strong><span class="tag off">{why?'Unsupported':on?'Enabled':'At your own risk'}</span><p>{g.description}</p></div>
+   <div class="actions">
+    {@render mini('Reset '+g.label,'RotateCcw',()=>removeFlags(g.ids),!on)}
+    <Switch label={g.label} checked={on} disabled={!!why&&!on} change={v=>toggleRisk(g,v)}/>
+   </div>
+  </div>
+  {#if g.range&&on}
+   <div class="numbers">
+    {#each g.ids as id}
+     {@const issue=id in draft?flagProblem(id,draft):''}
+     <label><code>{id}</code><input type="number" min={g.range[0]} max={g.range[1]} step="1" placeholder="Player default" aria-label={id} value={draft[id]??''} onchange={e=>setFlag(id,e.currentTarget.value)}/>{#if issue}<small class="warn">{issue}</small>{/if}</label>
+    {/each}
+   </div>
+   <small>Whole numbers from {g.range[0]} through {g.range[1]}. Leave a field empty to keep the Player default for it.</small>
+  {/if}
+  {#if why}<p class="warn">{why}</p>{/if}
+  <p>{g.benefit} {g.cost}</p>
+  {#if !g.range}<code>{g.ids.map(id=>id+' = '+(draft[id]??'Player default')).join('\n')}</code>{/if}
+ </article>
+{/snippet}
+
 <div id="shell" class:quiet class:solid={prefs?.opaque||prefs?.performance} class:lite={prefs?.performance} class:collapsed={prefs?.collapsed}
  data-theme={prefs?.theme??'Dark'} style:--accent={prefs?.accent??'#76e5c4'} style:--glass={(prefs?.intensity??68)/100} style:--blur={(prefs?.blur??16)+'px'}>
  <div class="sea"></div>
  <input hidden type="file" accept=".json,application/json" bind:this={upload} onchange={loadFile}/>
+ <input hidden type="file" accept=".json,.txt,application/json,text/plain" bind:this={flagUpload} onchange={loadFlags}/>
  <aside>
   <div class="brand"><div class="logo"></div><b>DL</b>{@render mini(prefs?.collapsed?'Expand sidebar':'Collapse sidebar','PanelLeft',()=>preference({collapsed:!prefs?.collapsed}))}</div>
   <nav aria-label="Main">
@@ -284,7 +358,8 @@
         {snap.running?'Player running':busy?'Working…':'Launch Deepwoken'}
        </button>
        {#if !snap.installed}<small>Installs the dedicated Player on first launch</small>
-       {:else if snap.running}<small>Join status unavailable · Check the Player</small>{/if}
+       {:else if snap.running}<small>Join status unavailable · Check the Player</small>
+       {:else if prefs.deepbind&&snap.deepbind}<small>Deepbind opens with Deepwoken</small>{/if}
       </div>
      </section>
      {@render task()}
@@ -308,6 +383,8 @@
       </section>
      </div>
     {:else if page===1}
+     <div class="tabs">{#each flagTabs as t}<button class:chosen={flagTab===t} onclick={()=>flagTab=t}>{#if t!=='Reviewed'}<Icon name={t==='Editor'?'CodeXml':'TriangleAlert'} size={15}/>{/if}{t}</button>{/each}</div>
+     {#if flagTab==='Reviewed'}
      <div class="tools">
       <label class="search"><Icon name="Search" size={17}/><input aria-label="Search flags" type="search" placeholder="Search flags" bind:value={q}/></label>
       <Select label="Category" value={category} options={['All categories',...categories]} change={v=>category=v}/>
@@ -320,6 +397,46 @@
       {/if}
      {/each}
      {#if !filtered.length}<p class="empty">No flags match these filters.</p>{/if}
+     {:else if flagTab==='Use at your own risk'}
+      <section class="pane risk"><h3><Icon name="TriangleAlert"/>Use at your own risk</h3>
+       <p>These flags are on the Roblox local allowlist, but they change what you see: fog, sky, grass, distant geometry and lighting updates. DL has not verified their effect in Deepwoken, and no performance gain is guaranteed. Roblox can ignore them or remove them from the allowlist at any time. They can hide visual cues, so check the result before relying on it in combat.</p>
+       <small>Changes apply on the next launch · Turn a preset off to return control to Roblox</small></section>
+      <h4>Presets</h4>
+      {#each presets as p}
+       {@const on=presetOn(p.flags)}
+       <article class="pane flag"><div class="flex items-center justify-between gap">
+        <div class="min-w-0"><strong>{p.label}</strong><span class="tag off">At your own risk</span><p>{p.detail}</p></div>
+        <div class="actions"><Switch label={p.label} checked={on} change={v=>togglePreset(p.flags,v)}/></div></div>
+        <code>{Object.entries(p.flags).map(([k,v])=>k+' = '+v).join('\n')}</code>
+       </article>
+      {/each}
+      <h4>Individual flags</h4>
+      {#each riskGroups as g}{@render riskCard(g)}{/each}
+     {:else}
+      <div class="tools">
+       <label class="search"><Icon name="Search" size={17}/><input aria-label="Search FastFlags" type="search" placeholder="Search FastFlags" bind:value={editorQ}/></label>
+       {@render button('Add','Plus',()=>{input2='';ask('Add FastFlag',addFlag)},false,'accent')}
+       {@render button('Paste','FileJson',()=>ask('Import FastFlags',()=>mergeFlags(input)))}
+       {@render mini('Import JSON file','Upload',()=>flagUpload.click())}
+       {@render mini('Export JSON file','Download',()=>command('exportFlags',draft),busy)}
+       {@render mini('Copy as JSON','Copy',()=>copy(JSON.stringify(draft,null,2),'JSON'))}
+       {@render mini('Copy as lines','FileText',()=>copy(lines(draft),'lines'))}
+       {@render mini('Delete all FastFlags','Trash2',()=>ask('Reset all overrides?',()=>draft={}),!Object.keys(draft).length)}
+      </div>
+      <section class="pane editor" aria-label="FastFlag editor">
+       <div class="erow ehead"><span>Name</span><span>Value</span><span></span></div>
+       {#each entries as [id,value] (id)}
+        {@const issue=flagProblem(id,draft)}
+        <div class="erow" class:bad={issue}>
+         <code title={id}>{id}</code>
+         <input type="text" aria-label={id+' value'} spellcheck="false" {value} onchange={e=>setFlag(id,e.currentTarget.value)}/>
+         {@render mini('Delete '+id,'Trash2',()=>removeFlags([id]))}
+         {#if issue}<small class="warn">{issue}</small>{/if}
+        </div>
+       {:else}<p class="empty">{Object.keys(draft).length?'No FastFlags match this search.':'No FastFlags in this profile. Add one, paste lines or import a JSON file.'}</p>{/each}
+      </section>
+      <p class="note">Editing {original.name}. Paste JSON objects or single lines such as <b>Name=Value</b> or <b>"Name": "Value"</b>. Booleans and numbers are converted to strings. Flags outside the Roblox allowlist are skipped because Roblox ignores them. Save to apply on the next launch.</p>
+     {/if}
     {:else if page===2}
      <div class="head"><h3>Rendering API</h3>{@render button('Restore Defaults','RotateCcw',()=>ask('Reset all overrides?',()=>draft={}))}</div>
      <p class="note">Requested · {api(draft)} &nbsp; / &nbsp; Detected · Unavailable</p>
@@ -331,14 +448,15 @@
       </button>
      {/each}
      <h4>Image and display</h4>
-     {#each groups.filter(g=>!['Rendering','Experimental'].includes(g.category)) as g}{@render flagCard(g,2)}{/each}
+     {#each groups.filter(g=>g.category!=='Rendering'&&!g.risk) as g}{@render flagCard(g,2)}{/each}
     {:else if page===3}
      <section class="pane advice"><h3><Icon name="Gauge"/>Workload and clarity</h3>
       <p>Compare the same route through a town, open water and a fight. Try a lower texture tier if memory is tight, or fewer samples if the GPU is busy. Keep effects and cover intact.</p>
       <small>Shared with Graphics · Restart the Player to apply</small></section>
      {#each groups.filter(g=>optimization[g.key]) as g}{@render flagCard(g,3)}{/each}
      <h4>Quality and distance</h4>
-     {#each groups.filter(g=>['grass','geometry','quality'].includes(g.key)) as g}{@render flagCard(g,2)}{/each}
+     {#each groups.filter(g=>g.key==='quality') as g}{@render flagCard(g,2)}{/each}
+     <button class="pane renderer" onclick={()=>{flagTab='Use at your own risk';go(1)}}><Icon name="Haze"/><div><strong>No fog, grass and geometry distance</strong><p>{count(Object.fromEntries(Object.entries(draft).filter(([k])=>riskGroups.some(g=>g.ids.includes(k)))))} enabled · Open in FastFlags → Use at your own risk</p></div><Icon name="ChevronRight" size={17}/></button>
     {:else if page===4}
      <div class="head"><div class="actions">{@render button('New profile','Plus',()=>changeProfile('New profile'),false,'accent')}{@render button('Duplicate','Copy',()=>changeProfile('Duplicate profile'))}</div><div class="actions">{@render actions()}{@render mini('Restore built-in profiles','RotateCcw',()=>changeProfile('Restore built-in profiles?'))}</div></div>
      <div class="cards">
@@ -367,6 +485,9 @@
      <section class="pane settings">
      {#if section==='General'}
       {#each general as item}{@render toggle(item[1],item[2],prefs[item[0]],v=>preference({[item[0]]:v}))}{/each}
+      {@render toggle('Open Deepbind with Deepwoken',snap.deepbind?'Start Deepbind after the dedicated Player launches. Skipped if it is already running.':'Find or choose the Deepbind program below first.',prefs.deepbind,v=>preference({deepbind:v}),!snap.deepbind)}
+      <div class="setting stack"><strong>Deepbind program</strong><code>{snap.deepbind??'Not set'}</code>
+       <div class="actions wrap">{@render button('Find Deepbind','Search',()=>command('companion','Detect'),busy)}{@render button('Choose file','FolderOpen',()=>command('companion','Choose'),busy)}{#if snap.deepbind}{@render button('Remove','X',()=>command('companion','Clear'),busy)}{/if}</div></div>
       <div class="setting"><div><strong>DL updates</strong><p>{snap.appUpdates?'Check the project’s GitHub releases.':'This build has no published release feed.'}</p></div>{@render button('Check for updates','RefreshCw',()=>command('appUpdates'),!snap.appUpdates||busy)}</div>
      {:else if section==='Appearance'}
       <div class="setting"><strong>Theme</strong><Select label="Theme" value={prefs.theme} options={appearance} change={v=>preference({theme:v as Preferences['theme']})}/></div>
@@ -413,6 +534,14 @@
    <h3 id="modal-title">{modal}</h3>
    {#if ['Import profile','Duplicate profile','New profile','Rename profile'].includes(modal)}
     <label>Profile name<input required maxlength="40" type="text" bind:value={input}/></label>
+   {:else if modal==='Add FastFlag'}
+    <label>Name<input required list="allowlisted" type="text" spellcheck="false" bind:value={input}/></label>
+    <datalist id="allowlisted">{#each [...allowlisted].filter(id=>!(id in draft)) as id}<option value={id}></option>{/each}</datalist>
+    <label>Value<input required type="text" spellcheck="false" bind:value={input2}/></label>
+    <p>Only flags on the Roblox allowlist are accepted.</p>
+   {:else if modal==='Import FastFlags'}
+    <label>JSON or single lines<textarea required rows="9" spellcheck="false" placeholder={'{"FFlagDebugSkyGray": "True"}\nDFFlagDebugPauseVoxelizer=True'} bind:value={input}></textarea></label>
+    <p>Imported flags are added to the current draft. Existing values with the same name are replaced.</p>
    {:else if modal==='Configuration preview'}<pre>{JSON.stringify(draft,null,2)}</pre><p>ClientSettings / ClientAppSettings.json</p>
    {:else if modal==='Uninstall dedicated Player?'}<p>Remove the managed Player files under {snap?.path}. Your profiles and standard Roblox installation stay in place.</p>
    {:else if modal==='Replace Custom?'}<p>Default is protected. Saving will replace your existing Custom overrides.</p>

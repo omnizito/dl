@@ -6,23 +6,28 @@ pub const LINK:&str="roblox://placeId=4111023553";
 pub fn is_player(name:&str)->bool{
     ["RobloxPlayerBeta.exe","RobloxPlayerBeta64.exe","Windows10Universal.exe","RobloxPlayerInstaller.exe"].iter().any(|s|name.eq_ignore_ascii_case(s))
 }
-pub fn require_idle()->Result<()>{
+/// True when any running process image matches the predicate.
+pub fn any_process(matches:impl Fn(&str)->bool)->Result<bool>{
     unsafe{
         let snap=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);
-        ensure!(snap!=INVALID_HANDLE_VALUE,"Cannot check running Player instances");
+        ensure!(snap!=INVALID_HANDLE_VALUE,"Cannot check running processes");
         let mut entry=PROCESSENTRY32W{dwSize:size_of::<PROCESSENTRY32W>() as u32,..Default::default()};
         let mut ok=Process32FirstW(snap,&mut entry);
-        let mut busy=false;
+        let mut found=false;
         while ok!=0{
             let name=String::from_utf16_lossy(&entry.szExeFile);
-            if is_player(name.trim_end_matches('\0')){busy=true;break}
+            if matches(name.trim_end_matches('\0')){found=true;break}
             ok=Process32NextW(snap,&mut entry);
         }
         let status=windows_sys::Win32::Foundation::GetLastError();
         CloseHandle(snap);
-        ensure!(!busy,"Close the running Roblox Player before continuing.");
-        ensure!(status==windows_sys::Win32::Foundation::ERROR_NO_MORE_FILES,"Could not verify single-instance status");
+        ensure!(found || status==windows_sys::Win32::Foundation::ERROR_NO_MORE_FILES,"Could not read the process list");
+        Ok(found)
     }
+}
+pub fn require_idle()->Result<()>{
+    let busy=any_process(is_player).context("Could not verify single-instance status")?;
+    ensure!(!busy,"Close the running Roblox Player before continuing.");
     Ok(())
 }
 pub fn start(installation:&Installation,build:&Version)->Result<Child>{
