@@ -1,0 +1,34 @@
+# DL · Deepwoken Launcher
+
+**16 December 2026 · v0.1.0 · Windows 10/11 x64.** DL is an open-source launcher for Deepwoken (place `4111023553`). It runs the official Roblox Player in a dedicated installation with separate graphics profiles.
+
+## Current state
+
+- `release/` contains the rebuilt `DL.exe`, `DL_0.1.0_x64-setup.exe`, `LICENSE`, `THIRD_PARTY_NOTICES.md` and `SHA256SUMS.txt`. Both binaries are unsigned. The temporary per-user NSIS install, installed UI and removal passed. Releases are distributed on GitHub. DL 0.1.0 has no in-app launcher updater.
+- The final `release\DL.exe --launch` reached character selection on Default. Verified the dedicated executable’s Roblox Corporation signature and production version `0.751.0.7511591`. No character was selected. DL returned to Ready. Both DL and the Player were closed after testing.
+- The earlier Default → Low-End PC → Default comparison showed softer tree bark on Low-End PC. The last two sessions saved duration, CPU and peak RAM locally. No FPS capture or performance improvement was established. Default is restored and recording is off.
+- No conventional standard Player was installed. Both Roblox protocols pointed to Froststrap. Its older signed Player was left closed. The separate executable, overrides and shared `GlobalBasicSettings_13.xml` hashes were unchanged across the comparison. Roblox may share settings, caches and sign-in.
+
+## Architecture
+
+- `src-tauri/src/main.rs` owns the Tauri 2 window, local-origin checks, tray and single-instance handling. `desktop/src/lib.rs` validates typed requests and persists state under `%LOCALAPPDATA%\DeepwokenLauncher`. `player.rs` serializes installation and launch work. `platform.rs` and `sessions.rs` handle Windows integration and optional diagnostics.
+- `core/src/` downloads current production packages, verifies checksums and signatures, stages replacements and recovers interrupted updates. `launch.rs` sends only the fixed Deepwoken link. `isolation.rs` writes overrides under `Roblox\Versions\<build>\ClientSettings` inside DL’s installation.
+- `web/App.svelte` and `web/model.ts` connect seven views to Rust. Both use `core/registry.json` for reviewed flags. Keep the English Svelte 5, strict TypeScript, Tailwind and Lucide UI.
+
+## Verification and fixes
+
+Quality level offers a slider with every whole number from 1 through 21. The UI test covers the endpoints, saving an intermediate value and clearing it. The comparison between 1 and 21 showed post-processing and lighting differences at character selection. The effect of geometry presets and both grass controls remains unverified. See [FASTFLAGS.md](FASTFLAGS.md).
+
+Vulkan and OpenGL are now selectable preferences in Graphics and FastFlags. The packaged UI test covers switching and clearing preferences while preserving texture settings. Both live launches reached character selection. Module inspection showed Vulkan loading and a likely Direct3D 11 fallback with OpenGL. The actual frame presentation API remains unverified. See [FASTFLAGS.md](FASTFLAGS.md).
+
+Thirteen offline Rust tests, the isolated volatile registry test and both live checks passed. The shortcut test reads a real Shell Link in a temporary directory. Packaged WebView2 tests covered three window sizes, profile round-trips, tray restoration, cancellation, repair, verification and removal in disposable folders. The separate installer test accounts for Tauri’s three-byte NSIS marker and checks the installed files and UI. See [TESTING.md](TESTING.md) for scope and commands.
+
+Fixed the Svelte select warning with reactive state. Production ZIPs failed on leading backslashes in empty directory records. `archive.rs` now normalizes only those markers and rejects absolute file paths.
+
+## Remaining verification
+
+1. If a separate current standard installation becomes available, verify its launch with the dedicated Player closed. Do not change handlers or launch the older third-party deployment.
+2. The Windows tests used a disposable key and shortcut folder. A real Windows sign-in cycle, placement on a real desktop, interactive installer upgrade and a matching PresentMon capture were not tested. No individual override beyond the texture comparison has visual evidence.
+3. Use [BUILD.md](BUILD.md) for locked rebuilds and [TESTING.md](TESTING.md) for checks. [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [FASTFLAGS.md](FASTFLAGS.md) cover use, internals and research. Preserve uncommitted changes and `.local/history`, the separate Git history.
+
+**Constraints.** Follow `AGENTS.md`. Manage only marked DL files. Never alter standard Roblox, shortcuts or protocol handlers. Use current signed production files and reviewed allowlisted overrides. No concurrent Players, credentials, cookies, game logs, injection, bypasses, automation of gameplay, telemetry, ads or invented metrics.

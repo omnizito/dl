@@ -1,0 +1,53 @@
+# How DL opens Deepwoken
+
+DL is a single-instance Windows desktop application. The frontend edits profiles, the desktop service owns durable state, and the core installs and starts a dedicated official Player. No component needs a Roblox password, session cookie, authentication ticket or game log.
+
+## Request path
+
+| Boundary | Responsibilities |
+| --- | --- |
+| [Svelte frontend](web/App.svelte) and [typed model](web/model.ts) | Seven English views share a draft and a registry. A snapshot holds committed state. A Tauri channel carries operation progress, visibility and Player exit events. |
+| [Tauri host](src-tauri/src/main.rs) | Creates the main WebView, handles tray commands and secondary instances, and checks the calling window and origin. Only the exact `--launch` argument requests direct launch. |
+| [Desktop service](desktop/src/lib.rs) | Deserializes a closed set of requests, validates settings and profiles, serializes operations and supplies snapshots. Native pickers handle folder selection and frame CSV input. |
+| [Player workflow](desktop/src/player.rs) | Resolves production, coordinates recovery, installation, verification and launch, then watches the child process. |
+| [Core](core/src/lib.rs) | Enforces storage boundaries, parses manifests and ZIPs, verifies packages, generates reviewed settings and builds the fixed command. |
+
+The [build script](scripts/build.mjs) embeds the Svelte output, CSS, font, mark and background in one local HTML file. The host checks for the `main` window and the `tauri.localhost` origin on HTTP or HTTPS with no extra port, at `/` or `/index.html`. It denies new windows. The frontend has no generic shell, arbitrary URL, file path or launch argument command. Source links are named entries from the registry.
+
+The host uses Tauri’s blocking worker pool for service work. The operation mutex rejects competing changes. Snapshot and cancel requests bypass that mutex. Cancellation is cooperative, so an in-flight network or Windows call may need to return before progress stops. Closing DL during a busy operation restores the window and asks the user to wait or cancel. A separate watcher observes the child after launch.
+
+## Storage boundaries
+
+DL’s home is `%LOCALAPPDATA%\DeepwokenLauncher`. A custom parent changes only the dedicated Player location.
+
+| Path under DL home | Data and lifetime |
+| --- | --- |
+| `Configuration\settings.json` | Preferences, profile library, selected parent and compatibility check. Written via a synced temporary file and replacement. |
+| `Configuration\sessions.json` | Up to 50 completed local recordings, newest first. |
+| `Logs\activity.json` | Up to 80 launcher activity messages. No Player log ingestion. |
+| `Exports\` | Timestamped JSON profiles and CSV summaries. |
+| `Packages\` | Content-addressed package cache and partial downloads. |
+| `Roblox\` | Default dedicated root. A custom root is always `<chosen parent>\DL-Roblox`. |
+
+[Storage checks](core/src/storage.rs) reject parent traversal, ambiguous components, network prefixes, links and junctions. [Installation location checks](core/src/install.rs) reject overlap with the standard local Roblox tree. An empty root can receive the `.dl-owned-v1` marker. Existing nonempty directories must already have the exact marker. The selected parent never becomes a deletion target.
+
+The installer may **read** a matching package under standard `Roblox\Downloads`, copy it to DL and revalidate the copy. Diagnostics checks for version-shaped directories with a Player executable in the standard local Versions directory. Third-party managers may install elsewhere. DL does not redirect protocols, move standard installs or write to their configuration. Roblox may share other per-user state.
+
+## Install, verify and recover
+
+1. [Version resolution](core/src/version.rs) uses the [WindowsPlayer production endpoint](https://clientsettingscdn.roblox.com/v2/client-version/WindowsPlayer). The upload ID must have a fixed prefix and 16 hexadecimal digits. The package manifest comes from `setup.rbxcdn.com`. Names map to fixed destinations. Duplicate, unknown, incomplete or oversized sets fail. The standard installer executable is skipped.
+2. [WinHTTP](core/src/network.rs) uses three fixed HTTPS hosts for version, packages and the Roblox forum. Redirects are disabled. The [downloader](core/src/download.rs) checks size and manifest MD5 before use and tries a download at most three times. MD5 here matches the package manifest. Windows publisher trust is checked separately.
+3. [Archive extraction](core/src/archive.rs) creates new files in `.staging` and validates ZIP bounds, names, methods, expanded sizes and CRCs. Only zero-length directory markers receive the production leading-slash normalization. Absolute file entries remain invalid.
+4. [Integrity checks](core/src/integrity.rs) verify the Player’s Authenticode chain and Roblox Corporation publisher. The staged build gets a content-path configuration if missing, then a SHA-256 inventory in `.dl-files.json`. The receipt itself and version-local override file are excluded. DL rechecks production and single-Player status before committing.
+5. The deployment journal `transaction.json` records the intended version. A same-version repair moves the old version to `.previous`, renames staging into place and replaces `current.json`. The journal allows recovery across the separate renames. A missing target can be restored from the previous directory. A promoted target must have a matching receipt and Player before recovery advances the pointer. Launch still requires verification.
+6. Dedicated removal checks ownership and targets only known managed entries and DL cache names. It keeps unrelated root siblings and launcher state. The Windows NSIS package manages the launcher executable and license files separately.
+
+## Launch and recording
+
+[Profiles](core/src/profiles.rs) and [flags](core/src/flags.rs) enforce the [reviewed choices](FASTFLAGS.md) in Rust. [Configuration](desktop/src/config.rs) also checks the most recent successful allowlist result. Automatic updates can be disabled. A stale build then requires a manual update.
+
+[Isolation](core/src/isolation.rs) writes and reads back `Versions\<upload ID>\ClientSettings\ClientAppSettings.json` inside the active owned root. [Launch](core/src/launch.rs) locks the executable for reading, verifies its publisher again and checks for other Players before spawning it with its own working directory and exactly `--app --deeplink roblox://placeId=4111023553`. There is no old-build selector or automatic gameplay input.
+
+[Windows integration](desktop/src/platform.rs) writes only the quoted current executable to the launcher’s startup value. Its shortcut worker uses a COM apartment and publishes a new link without replacing an existing name. Startup opens DL. The optional shortcut requests launch.
+
+[Session recording](desktop/src/sessions.rs) samples Windows process time and peak working set every two seconds when enabled. The watcher writes the completed record after exit. PresentMon data enters only through a user-selected CSV. See [Testing](TESTING.md) for formulas and evidence limits.

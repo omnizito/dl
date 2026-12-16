@@ -1,0 +1,11 @@
+/.local/
+*.tgz
+node_modules/
+target/
+dist/
+release/
+*.tmp
+*.pdb
+verification/*.html
+verification/failure.png
+src-tauri/gen/

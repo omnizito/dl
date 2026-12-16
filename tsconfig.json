@@ -1,0 +1,9 @@
+{
+ "compilerOptions": {
+  "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+  "strict": true, "isolatedModules": true, "allowJs": true, "skipLibCheck": true,
+  "allowSyntheticDefaultImports": true, "noEmit": true, "resolveJsonModule": true,
+  "types": ["svelte"], "lib": ["ES2022","DOM","DOM.Iterable"]
+ },
+ "include": ["web/**/*.ts","web/**/*.svelte"]
+}

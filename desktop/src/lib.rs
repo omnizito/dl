@@ -1,0 +1,239 @@
+//! DL application state and Windows integration.
+mod platform;
+mod sessions;
+mod config;
+mod player;
+
+use anyhow::{Context,Result,bail,ensure};
+use config::{Config,Preferences};
+use dl_core::{VERSION,flags,install::{self,Installation},profiles::{self,Library,Profile},storage::{self,now,read,write},version::Version};
+use serde::Deserialize;
+use serde_json::{Value,json};
+use sessions::Session;
+use std::{path::{Path,PathBuf},sync::{Arc,Mutex,MutexGuard,atomic::{AtomicBool,Ordering}},collections::BTreeMap};
+
+pub type Emit=Arc<dyn Fn(Value)+Send+Sync>;
+
+#[derive(Deserialize)]
+#[serde(rename_all="camelCase")]
+pub enum WindowAction {Minimize,Maximize,Drag,Tray,Quit}
+
+#[derive(Deserialize)]
+#[serde(rename_all="camelCase",tag="method",content="payload",deny_unknown_fields)]
+pub enum Request {
+    Window(WindowAction),Direct,Snapshot,Cancel,Check,Auto,Launch,Install,Verify,Repair,Uninstall,
+    Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
+    Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv
+}
+
+#[derive(Deserialize)]
+pub enum Folder { Configuration, Installation, Logs, Exports }
+
+struct State {
+    config:Config,
+    sessions:Vec<Session>,
+    hardware:BTreeMap<&'static str,String>,
+    latest:Option<Version>,
+    log:Vec<String>,
+    warning:Option<String>,
+    failed:Option<&'static str>,
+    running:bool,
+}
+
+pub struct Launcher {
+    home:PathBuf,
+    state:Mutex<State>,
+    operation:Mutex<()>,
+    cancel:AtomicBool,
+}
+
+fn load<T:serde::de::DeserializeOwned+Default>(path:&Path)->Result<T> {
+    storage::safe(path)?;
+    if path.try_exists()? {read(path).with_context(||format!("Could not read {}",path.display()))}else{Ok(T::default())}
+}
+
+impl Launcher {
+    pub fn open()->Result<Arc<Self>> {
+        Self::at(storage::local()?.join("DeepwokenLauncher"))
+    }
+
+    fn at(home:PathBuf)->Result<Arc<Self>>{
+        storage::mkdir(&home.join("Configuration"))?;
+        let mut config:Config=load(&home.join("Configuration/settings.json"))?;
+        config.validate()?;
+        if !config.settings.remember {config.library.active.clone_from(&config.library.default)}
+        let sessions:Vec<Session>=load(&home.join("Configuration/sessions.json"))?;
+        ensure!(sessions.len()<=sessions::LIMIT,"Invalid number of saved sessions");
+        for session in &sessions {session.validate()?;}
+        let mut warning=None;
+        match Installation::location(&home,config.parent.as_deref()){
+            Ok(dl) if dl.path().join("transaction.json").exists()=>{
+                if let Err(e)=dl_core::launch::require_idle().and_then(|_|dl.recover()){
+                    warning=Some(format!("Interrupted installation. {e}"));
+                }
+            }
+            Err(e)=>warning=Some(format!("Dedicated location unavailable. {e}")),
+            _=>{}
+        }
+        let log=load::<Vec<String>>(&home.join("Logs/activity.json")).unwrap_or_default();
+        let state=State {config,sessions,log,warning,hardware:platform::hardware(),latest:None,failed:None,running:false};
+        Ok(Arc::new(Self{home,state:Mutex::new(state),operation:Mutex::new(()),cancel:AtomicBool::new(false)}))
+    }
+
+    fn state(&self)->MutexGuard<'_,State>{self.state.lock().unwrap_or_else(|e|e.into_inner())}
+    pub fn busy(&self)->bool { self.operation.try_lock().is_err() }
+    pub fn tray(&self)->bool {self.state().config.settings.tray}
+    pub fn cancel(&self){self.cancel.store(true,Ordering::Release)}
+
+    fn record(&self,message:&str){
+        let mut s=self.state();
+        s.log.insert(0,format!("{}  {message}",now()));
+        s.log.truncate(80);
+        let _=write(&self.home.join("Logs/activity.json"),&s.log);
+    }
+
+    fn location(&self)->Result<Installation>{
+        Installation::location(&self.home,self.state().config.parent.as_deref())
+    }
+
+    fn snapshot(&self)->Value {
+        let location=self.location();
+        let state=self.state();
+        let c=&state.config;
+        let mut installed=None;
+        let mut path=String::from("Location unavailable");
+        let mut status="Location unavailable";
+        if let Ok(dl)=location {
+            path=dl.path().to_string_lossy().into_owned();
+            status=match dl.current(){
+                Ok(Some(v))=>{
+                    installed=Some(v.version.clone());
+                    if !dl.dir(&v).is_ok_and(|dir|dir.join(install::PLAYER).is_file() && dir.join(".dl-files.json").is_file()){
+                        "Repair required"
+                    }else if state.latest.as_ref().is_some_and(|latest|*latest!=v){"Update available"}else{"Ready"}
+                }
+                Ok(None) if dl.is_owned()=>"Installation incomplete",
+                Ok(None)=>"Not installed",
+                Err(_) if dl.is_owned()=>"Repair required",
+                Err(_) if dl.path().read_dir().is_ok_and(|mut dir|dir.next().is_none())=>"Not installed",
+                Err(_)=>"Folder not managed by DL"
+            };
+        }
+        json!({"library":c.library,"builtins":profiles::builtins(),"settings":c.settings,
+            "path":path,"custom":c.parent.is_some(),"version":VERSION,"installed":installed,
+            "latest":state.latest.as_ref().map(|v|&v.version),"standard":platform::standard(),
+            "status":state.failed.unwrap_or(status),"hardware":state.hardware,"log":state.log,
+            "sessions":state.sessions,"blocked":c.blocked,"checked":c.checked,"running":state.running,
+            "warning":state.warning,"appUpdates":false})
+    }
+
+    fn configure(&self,change:impl FnOnce(&mut Config))->Result<Value>{
+        let mut s=self.state();
+        let mut next=s.config.clone();
+        change(&mut next);
+        next.validate()?;
+        let previous=s.config.settings.startup;
+        let toggle=next.settings.startup!=previous;
+        if toggle {platform::startup(next.settings.startup)?}
+        if let Err(error)=write(&self.home.join("Configuration/settings.json"),&next){
+            if toggle {platform::startup(previous).context("Failed to restore the previous startup option")?;}
+            return Err(error)
+        }
+        s.config=next;
+        Ok(Value::Null)
+    }
+
+    fn change_location(&self,custom:bool)->Result<Value>{
+        if let Ok(current)=self.location(){
+            ensure!(!current.is_owned(),"Remove the dedicated Player first, including any incomplete installation");
+        }
+        let parent=if custom{
+            let Some(folder)=rfd::FileDialog::new().set_title("Choose a parent folder for DL-Roblox").pick_folder() else{return Ok(Value::Null)};
+            Some(folder)
+        }else{None};
+        let next=Installation::location(&self.home,parent.as_deref())?;
+        if next.path().try_exists()?{
+            ensure!(next.path().read_dir()?.next().is_none() || next.is_owned(),"The destination already contains other files");
+        }
+        self.configure(|config|config.parent=parent)?;
+        let mut s=self.state();
+        s.warning=None;
+        s.failed=None;
+        Ok(json!("Dedicated location saved"))
+    }
+
+    fn export(&self,label:&str,ext:&str,bytes:&[u8])->Result<Value> {
+        let name=format!("{label}-{}.{ext}",now());
+        let path=self.home.join("Exports").join(&name);
+        ensure!(!path.try_exists()?,"Export already exists. Try again.");
+        storage::atomic(&path,bytes)?;
+        Ok(json!(format!("Saved {name} in Exports")))
+    }
+
+    fn attach(&self,time:u64)->Result<Value>{
+        let Some(file)=rfd::FileDialog::new().set_title("Choose a PresentMon capture").add_filter("Frame times",&["csv"]).pick_file() else{return Ok(Value::Null)};
+        ensure!(file.extension().is_some_and(|e|e.eq_ignore_ascii_case("csv")),"Select a CSV file");
+        let bytes=storage::limited(&file,64*1024*1024)?;
+        let mut state=self.state();
+        let mut sessions=state.sessions.clone();
+        let target=sessions.iter_mut().find(|s|s.time==time).context("Session no longer available")?;
+        target.attach(&bytes)?;
+        write(&self.home.join("Configuration/sessions.json"),&sessions)?;
+        state.sessions=sessions;
+        Ok(json!("Frame times attached"))
+    }
+
+    pub fn request(self:&Arc<Self>,request:Request,emit:Emit)->Result<Value>{
+        use Request::*;
+        // Cancellation and read-only snapshots remain available during network and file work.
+        match request {
+            Snapshot=>return Ok(self.snapshot()),
+            Cancel=>{self.cancel();return Ok(Value::Null)},
+            Window(_)|Direct=>bail!("Window command requires the native host"),
+            Import(raw)=>return Ok(json!(profiles::import(&raw)?)),
+            _=>{}
+        }
+        let _operation=self.operation.try_lock().map_err(|_|anyhow::anyhow!("Wait for the current operation to finish"))?;
+        self.cancel.store(false,Ordering::Release);
+        match request {
+            Settings(next)=>self.configure(|c|c.settings=next),
+            Reset=>{self.configure(|c|c.settings=Preferences::default())?; Ok(json!("Settings restored"))}
+            Library(next)=>self.configure(|c|c.library=next),
+            Export(p)=>{p.validate()?;self.export("profile","json",&serde_json::to_vec_pretty(&p)?)}
+            Csv=>self.export("sessions","csv",&sessions::export(&self.state().sessions)?),
+            Frames(time)=>self.attach(time),
+            Location(custom)=>self.change_location(custom),
+            Refresh=>{self.state().hardware=platform::hardware();Ok(json!("Hardware refreshed"))}
+            Recheck=>{
+                let blocked=flags::check_live()?;
+                let count=blocked.len();
+                self.configure(|c|{c.checked=Some(now());c.blocked=blocked})?;
+                self.record("FastFlag allowlist checked");
+                Ok(json!(format!("Compatibility checked · {count} missing identifiers")))
+            }
+            Open(folder)=>{
+                let path=match folder{
+                    Folder::Installation=>{
+                        let dl=self.location()?;
+                        ensure!(dl.is_owned(),"Dedicated installation unavailable");
+                        dl.path().to_owned()
+                    }
+                    other=>{
+                        let p=self.home.join(match other {Folder::Configuration=>"Configuration",Folder::Logs=>"Logs",Folder::Exports=>"Exports",_=>unreachable!()});
+                        storage::mkdir(&p)?;
+                        p
+                    }
+                };
+                platform::folder(&path)?;
+                Ok(Value::Null)
+            }
+            Source(name)=>{platform::source(&name)?;Ok(Value::Null)}
+            Shortcut=>{platform::shortcut()?;Ok(json!("Created Deepwoken (DL) on the desktop"))}
+            Auto|Launch|Install|Verify|Check|Repair|Uninstall=>self.player(request,emit),
+            _=>unreachable!()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

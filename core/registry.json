@@ -1,0 +1,288 @@
+{
+  "date": "2026-12-16",
+  "sources": {
+    "Roblox": "https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569/",
+    "Bloxstrap": "https://github.com/bloxstraplabs/bloxstrap/blob/main/Bloxstrap/FastFlagManager.cs",
+    "Fishstrap": "https://github.com/fishstrap/fishstrap/blob/main/Bloxstrap/FastFlagManager.cs"
+  },
+  "items": [
+    {
+      "key": "dx",
+      "category": "Rendering",
+      "label": "DirectX 11",
+      "ids": [
+        "FFlagDebugGraphicsPreferD3D11"
+      ],
+      "description": "Request the Direct3D 11 renderer on Windows.",
+      "benefit": "A conservative choice for drivers with good D3D11 support.",
+      "cost": "Roblox can ignore this preference. No performance gain is guaranteed.",
+      "options": [
+        {
+          "label": "Prefer DirectX 11",
+          "values": [
+            "True"
+          ]
+        }
+      ],
+      "reason": "",
+      "src": "Fishstrap"
+    },
+    {
+      "key": "vk",
+      "category": "Rendering",
+      "label": "Vulkan",
+      "ids": [
+        "FFlagDebugGraphicsPreferVulkan"
+      ],
+      "description": "A lower-level graphics API that requires a compatible driver.",
+      "benefit": "May change driver overhead on compatible hardware.",
+      "cost": "Possible fallback, visual errors or startup failure.",
+      "options": [{"label": "Prefer Vulkan", "values": ["True"]}],
+      "reason": "",
+      "src": "Fishstrap"
+    },
+    {
+      "key": "gl",
+      "category": "Rendering",
+      "label": "OpenGL",
+      "ids": [
+        "FFlagDebugGraphicsPreferOpenGL"
+      ],
+      "description": "A cross-platform API with vendor-specific Windows drivers.",
+      "benefit": "A potential alternative for older hardware.",
+      "cost": "Windows support and stability are uncertain.",
+      "options": [{"label": "Prefer OpenGL", "values": ["True"]}],
+      "reason": "",
+      "src": "Roblox"
+    },
+    {
+      "key": "quality",
+      "category": "Graphics Quality",
+      "label": "Quality level",
+      "ids": [
+        "DFIntDebugFRMQualityLevelOverride"
+      ],
+      "description": "Request a fixed Roblox graphics quality level on the next launch.",
+      "benefit": "Lower levels may reduce rendering work on slower hardware.",
+      "cost": "A fixed level can reduce detail and override adaptive quality.",
+      "options": [
+        {"label": "1", "values": ["1"]},
+        {"label": "2", "values": ["2"]},
+        {"label": "3", "values": ["3"]},
+        {"label": "4", "values": ["4"]},
+        {"label": "5", "values": ["5"]},
+        {"label": "6", "values": ["6"]},
+        {"label": "7", "values": ["7"]},
+        {"label": "8", "values": ["8"]},
+        {"label": "9", "values": ["9"]},
+        {"label": "10", "values": ["10"]},
+        {"label": "11", "values": ["11"]},
+        {"label": "12", "values": ["12"]},
+        {"label": "13", "values": ["13"]},
+        {"label": "14", "values": ["14"]},
+        {"label": "15", "values": ["15"]},
+        {"label": "16", "values": ["16"]},
+        {"label": "17", "values": ["17"]},
+        {"label": "18", "values": ["18"]},
+        {"label": "19", "values": ["19"]},
+        {"label": "20", "values": ["20"]},
+        {"label": "21", "values": ["21"]}
+      ],
+      "reason": "",
+      "src": "Fishstrap"
+    },
+    {
+      "key": "texture",
+      "category": "Textures",
+      "label": "Texture quality",
+      "ids": [
+        "DFFlagTextureQualityOverrideEnabled",
+        "DFIntTextureQualityOverride"
+      ],
+      "description": "Choose a texture tier for materials, buildings and clothing.",
+      "benefit": "Lower tiers may reduce texture memory pressure and streaming work.",
+      "cost": "Low tiers can soften equipment markings and fine material detail.",
+      "options": [
+        {
+          "label": "Low",
+          "values": [
+            "True",
+            "0"
+          ]
+        },
+        {
+          "label": "Medium",
+          "values": [
+            "True",
+            "1"
+          ]
+        },
+        {
+          "label": "High",
+          "values": [
+            "True",
+            "2"
+          ]
+        },
+        {
+          "label": "Highest",
+          "values": [
+            "True",
+            "3"
+          ]
+        }
+      ],
+      "reason": "",
+      "src": "Bloxstrap"
+    },
+    {
+      "key": "geometry",
+      "category": "Geometry and Level of Detail",
+      "label": "Geometry switching distances",
+      "ids": [
+        "DFIntCSGLevelOfDetailSwitchingDistance",
+        "DFIntCSGLevelOfDetailSwitchingDistanceL12",
+        "DFIntCSGLevelOfDetailSwitchingDistanceL23",
+        "DFIntCSGLevelOfDetailSwitchingDistanceL34"
+      ],
+      "description": "Control when solid geometry changes detail tiers.",
+      "benefit": "Earlier transitions could reduce distant geometry work.",
+      "cost": "Can cause popping or obscure landmarks.",
+      "options": [],
+      "reason": "No current safe distance range was established for these four thresholds.",
+      "src": "Fishstrap"
+    },
+    {
+      "key": "grass",
+      "category": "Grass",
+      "label": "Grass rendering distance",
+      "ids": [
+        "FIntFRMMinGrassDistance",
+        "FIntFRMMaxGrassDistance"
+      ],
+      "description": "Control the near and far distances for terrain grass.",
+      "benefit": "Shorter distances may reduce vegetation workload.",
+      "cost": "Changing cover can affect combat readability.",
+      "options": [],
+      "reason": "No reliable current bounds or Deepwoken terrain coverage were verified.",
+      "src": "Roblox"
+    },
+    {
+      "key": "movement",
+      "category": "Grass",
+      "label": "Grass motion",
+      "ids": [
+        "FIntGrassMovementReducedMotionFactor"
+      ],
+      "description": "Adjust how reduced motion affects animated grass.",
+      "benefit": "Intended for motion comfort.",
+      "cost": "No verified impact on frame times.",
+      "options": [],
+      "reason": "The unit and valid range are unconfirmed.",
+      "src": "Roblox"
+    },
+    {
+      "key": "msaa",
+      "category": "Anti-Aliasing",
+      "label": "Anti-aliasing (MSAA)",
+      "ids": [
+        "FIntDebugForceMSAASamples"
+      ],
+      "description": "Choose how many samples are requested at geometry edges.",
+      "benefit": "Fewer samples can reduce GPU work at high resolutions.",
+      "cost": "Lower settings can produce jagged silhouettes or shimmering.",
+      "options": [
+        {
+          "label": "1× · Off",
+          "values": [
+            "1"
+          ]
+        },
+        {
+          "label": "2×",
+          "values": [
+            "2"
+          ]
+        },
+        {
+          "label": "4×",
+          "values": [
+            "4"
+          ]
+        }
+      ],
+      "reason": "",
+      "src": "Bloxstrap"
+    },
+    {
+      "key": "dpi",
+      "category": "Display",
+      "label": "Disable DPI scaling",
+      "ids": [
+        "DFFlagDisableDPIScale"
+      ],
+      "description": "Request native pixel rendering on scaled displays.",
+      "benefit": "Sharper text and edges on high-DPI screens.",
+      "cost": "More pixels can increase GPU workload.",
+      "options": [
+        {
+          "label": "Native resolution",
+          "values": [
+            "True"
+          ]
+        }
+      ],
+      "reason": "",
+      "src": "Bloxstrap"
+    },
+    {
+      "key": "fullscreen",
+      "category": "Display",
+      "label": "Alt + Enter fullscreen",
+      "ids": [
+        "FFlagHandleAltEnterFullscreenManually"
+      ],
+      "description": "Request the alternate Alt + Enter fullscreen behavior.",
+      "benefit": "May suit a preferred window transition.",
+      "cost": "Focus changes and multi-monitor behavior can vary.",
+      "options": [
+        {
+          "label": "Alternate handling",
+          "values": [
+            "False"
+          ]
+        }
+      ],
+      "reason": "",
+      "src": "Bloxstrap"
+    },
+    {
+      "key": "sky",
+      "category": "Experimental",
+      "label": "Gray sky",
+      "ids": [
+        "FFlagDebugSkyGray"
+      ],
+      "description": "A diagnostic sky replacement.",
+      "benefit": "No established performance benefit.",
+      "cost": "Changes the appearance of the experience.",
+      "options": [],
+      "reason": "Debug visualization is outside DL’s performance scope.",
+      "src": "Roblox"
+    },
+    {
+      "key": "voxel",
+      "category": "Experimental",
+      "label": "Pause voxelizer",
+      "ids": [
+        "DFFlagDebugPauseVoxelizer"
+      ],
+      "description": "A debug control for scene lighting updates.",
+      "benefit": "No reliable benchmark evidence.",
+      "cost": "May leave lighting stale or hide visual cues.",
+      "options": [],
+      "reason": "DL avoids disabling scene updates or gameplay information.",
+      "src": "Roblox"
+    }
+  ]
+}

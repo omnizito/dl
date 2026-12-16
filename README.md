@@ -1,2 +1,69 @@
-# dl
-deep launcher snickers snickers
+<div align="center">
+  <img src="assets/icon.png" width="88" alt="DL logo">
+
+  <h1>DL · Deepwoken Launcher</h1>
+
+  <p>A Windows launcher for Deepwoken with a dedicated Roblox Player and per-profile graphics settings.</p>
+
+  <p><a href="https://github.com/omnizito/dl/releases/latest"><strong>Download for Windows</strong></a> · <a href="FASTFLAGS.md">FastFlags guide</a> · <a href="BUILD.md">Build from source</a></p>
+
+  <img src="assets/tide.webp" width="800" alt="A moonlit coast with a lone traveler and a distant lighthouse">
+</div>
+
+## Download
+
+DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable build requires the Microsoft Edge WebView2 Runtime.
+
+| Download | Use it to |
+| --- | --- |
+| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.0/DL_0.1.0_x64-setup.exe) | Install DL for the current Windows user. |
+| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.0/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
+| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.0/SHA256SUMS.txt) | Verify the downloaded files. |
+
+## Get started
+
+1. Close any running Roblox Player and open DL. If you want to install the dedicated Player on another drive, choose a parent folder in **Settings → Roblox installation**. DL creates its own subfolder.
+2. Select **Default** and click **Launch Deepwoken**. DL downloads or verifies the current signed Roblox Player and opens Deepwoken. This requires internet access and access to the experience.
+3. Sign in through the official Roblox Player if prompted. When you change a graphics setting, click **Save** and relaunch the Player to apply it.
+
+## What you can configure
+
+- **Graphics profiles** with built-in presets, custom profiles, JSON import and export, and a side-by-side comparison.
+- **Quality level from 1 to 21**, texture tiers, MSAA, DPI scaling, and fullscreen behavior. Graphics, FastFlags, and Optimization share the same profile.
+- **Renderer preferences** for DirectX 11, Vulkan, and OpenGL, alongside Automatic. Roblox can choose to fall back. DL displays the requested renderer in the interface.
+- **Installation management** with update checks, cancellation, file verification, repair, and removal of the dedicated Player.
+- **Local diagnostics** with optional session duration, Player CPU, and peak RAM. Attach a matching PresentMon CSV for frame statistics.
+- **Windows integration** with startup, a tray icon, and an optional Deepwoken desktop shortcut.
+
+In **Profiles**, choose a preset or duplicate it to make your own. Use **Preview raw JSON** to see what the profile will write. **Ctrl+S** saves edits, and **Alt+1** through **Alt+7** switch views.
+
+| Preset | Texture request | MSAA request |
+| --- | --- | --- |
+| Default | Roblox default | Roblox default |
+| Competitive | High | 1× |
+| Balanced | High | 2× |
+| Maximum FPS | Low | 1× |
+| Low-End PC | Low | Roblox default |
+| Visual Quality | Highest | 4× |
+| Custom | Roblox default | Roblox default |
+
+Preset names describe the settings they request. Performance varies with hardware, drivers, and the Roblox Player version. The FastFlags guide lists available controls and live verification results. [FastFlags guide](FASTFLAGS.md)
+
+<details>
+<summary>Interface preview</summary>
+
+![The Graphics page in the compact layout, showing renderer preferences](verification/compact.png)
+
+</details>
+
+## Installation and data
+
+DL installs the current production Roblox Player in a dedicated location and writes overrides inside that copy. Roblox can share sign-in state, caches, and some in-game settings across installations. DL stores its profiles, diagnostic records, and exports locally under `%LOCALAPPDATA%\DeepwokenLauncher`.
+
+To move or remove the dedicated Player, close it and use **Settings → Roblox installation → Uninstall**. To remove the launcher itself, first turn off its Windows startup option and remove the optional Deepwoken shortcut if you created it. Then use Windows Installed Apps or remove the portable executable.
+
+## Development
+
+DL uses Rust and Tauri 2 for the Windows application and Svelte 5 for the interface. [Build instructions](BUILD.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Contributor guide](AGENTS.md)
+
+DL is an independent project. Roblox and Deepwoken belong to their respective owners. [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

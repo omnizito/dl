@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DL",
+  "version": "0.1.0",
+  "identifier": "io.dl.deepwoken",
+  "build": {
+    "beforeBuildCommand": "node scripts/build.mjs",
+    "beforeDevCommand": "node scripts/build.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{
+      "label": "main", "title": "DL · Deepwoken Launcher", "create": false,
+      "width": 1080, "height": 730, "minWidth": 760, "minHeight": 530,
+      "center": true, "decorations": false, "backgroundColor": "#0b151c",
+      "dragDropEnabled": false, "devtools": false
+    }],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; connect-src ipc: http://ipc.localhost https://ipc.localhost; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["../assets/icon.ico","../assets/icon.png"],
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
+    "windows": {"nsis":{"installMode":"currentUser"}}
+  }
+}

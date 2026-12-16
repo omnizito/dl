@@ -1,0 +1,28 @@
+{
+ "name": "dl-deepwoken-launcher",
+ "version": "0.1.0",
+ "type": "module",
+ "private": true,
+ "license": "MIT",
+ "scripts": {
+  "build": "node scripts/build.mjs",
+  "check": "svelte-check --tsconfig ./tsconfig.json",
+  "icons": "node scripts/icon.mjs",
+  "test": "node tests/ui.mjs",
+  "tauri": "tauri"
+ },
+ "devDependencies": {
+  "@tauri-apps/cli": "^2.9.0",
+  "esbuild": "0.28.2",
+  "lucide": "0.544.0",
+  "playwright": "1.66.0",
+  "sharp": "0.35.6",
+  "svelte": "5.38.7",
+  "svelte-check": "^4.3.0",
+  "tailwindcss": "4.1.13",
+  "typescript": "^5.9.3"
+ },
+ "dependencies": {
+  "@tauri-apps/api": "^2.13.0"
+ }
+}
