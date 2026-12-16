@@ -1,9 +1,11 @@
 name: Windows release
 
-# Builds and tests DL on Windows for a version tag and attaches the files to a
-# draft release. A maintainer reviews the draft and publishes it by hand.
+# Builds and tests DL on Windows. A version tag, or a branch commit whose message
+# contains [release], attaches the files to a draft release for that version.
+# A maintainer reviews the draft and publishes it by hand, which creates the tag.
 on:
   push:
+    branches: ['main','claude/**']
     tags: ['v*']
   workflow_dispatch:
 
@@ -44,8 +46,7 @@ jobs:
       - name: Check the version
         run: |
           $version = (Get-Content package.json | ConvertFrom-Json).version
-          $tag = "${{ github.ref_name }}"
-          if ($tag.StartsWith('v') -and $tag -ne "v$version") { throw "Tag $tag does not match package version $version" }
+          if ("${{ github.ref_type }}" -eq 'tag' -and "${{ github.ref_name }}" -ne "v$version") { throw "Tag ${{ github.ref_name }} does not match package version $version" }
           "VERSION=$version" >> $env:GITHUB_ENV
 
       - name: Svelte check
@@ -81,9 +82,11 @@ jobs:
           Get-Content release\SHA256SUMS.txt
 
       - name: Create the draft release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[release]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = ".github/release-notes/${{ github.ref_name }}.md"
-          gh release create "${{ github.ref_name }}" --draft --verify-tag --title "DL ${{ github.ref_name }}" --notes-file $notes (Get-ChildItem release | ForEach-Object FullName)
+          $tag = "v${env:VERSION}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists. Delete the draft or bump the version." }
+          gh release create $tag --draft --target "${{ github.sha }}" --title "DL $tag" --notes-file ".github/release-notes/$tag.md" (Get-ChildItem release | ForEach-Object FullName)
