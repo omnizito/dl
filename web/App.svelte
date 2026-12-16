@@ -316,7 +316,7 @@
 {/snippet}
 
 <div id="shell" class:quiet class:solid={prefs?.opaque||prefs?.performance} class:lite={prefs?.performance} class:collapsed={prefs?.collapsed}
- data-theme={prefs?.theme??'Dark'} style:--accent={prefs?.accent??'#76e5c4'} style:--glass={(prefs?.intensity??68)/100} style:--blur={(prefs?.blur??16)+'px'}>
+ data-theme={prefs?.theme??'Dark'} style:--accent={prefs?.accent??'#e0907a'} style:--glass={(prefs?.intensity??68)/100} style:--blur={(prefs?.blur??16)+'px'}>
  <div class="sea"></div>
  <input hidden type="file" accept=".json,application/json" bind:this={upload} onchange={loadFile}/>
  <input hidden type="file" accept=".json,.txt,application/json,text/plain" bind:this={flagUpload} onchange={loadFlags}/>
@@ -361,7 +361,7 @@
        {:else if snap.running}<small>Join status unavailable · Check the Player</small>
        {:else if prefs.deepbind&&snap.deepbind}<small>Deepbind opens with Deepwoken</small>{/if}
       </div>
-      <small class="credit">Art · taromilkte_a · Official Deepwoken thumbnail</small>
+      <small class="credit">Art · SudoMesh · Official Deepwoken thumbnail</small>
      </section>
      {@render task()}
      <section class="summary pane">

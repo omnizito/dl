@@ -7,7 +7,7 @@
 
   <p><a href="https://github.com/omnizito/dl/releases/latest"><strong>Download for Windows</strong></a> · <a href="FASTFLAGS.md">FastFlags guide</a> · <a href="BUILD.md">Build from source</a></p>
 
-  <img src="assets/deepwoken.webp" width="800" alt="Official Deepwoken thumbnail by taromilkte_a: a glowing creature in teal depths">
+  <img src="assets/deepwoken.webp" width="800" alt="Official Deepwoken thumbnail by SudoMesh: two travelers above a ruined city in the snow">
 </div>
 
 ## Download

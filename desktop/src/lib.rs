@@ -66,6 +66,7 @@ impl Launcher {
         storage::mkdir(&home.join("Configuration"))?;
         let mut config:Config=load(&home.join("Configuration/settings.json"))?;
         config.validate()?;
+        config.migrate();
         if !config.settings.remember {config.library.active.clone_from(&config.library.default)}
         let sessions:Vec<Session>=load(&home.join("Configuration/sessions.json"))?;
         ensure!(sessions.len()<=sessions::LIMIT,"Invalid number of saved sessions");

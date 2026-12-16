@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import fs from 'node:fs/promises'
 const mark=await fs.readFile('assets/mark.svg','utf8')
-const art=mark.replace('<path', '<rect width="64" height="64" rx="15" fill="#0a222e"/><g transform="translate(4 4) scale(.875)"><path').replace('</svg>','</g></svg>')
+const art=mark.replace('<path', '<rect width="64" height="64" rx="15" fill="#1a1f26"/><g transform="translate(4 4) scale(.875)"><path').replace('</svg>','</g></svg>')
 const chunks=[]
 const sizes=[16,24,32,48,64,128,256]
 const head=Buffer.alloc(6+16*sizes.length)

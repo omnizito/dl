@@ -12,7 +12,7 @@ pub struct Preferences {
     #[serde(default)] pub deepbind:bool
 }
 impl Default for Preferences {
-    fn default()->Self {Self{theme:"Dark".into(),accent:"#76e5c4".into(),intensity:68,blur:16,
+    fn default()->Self {Self{theme:"Dark".into(),accent:"#e0907a".into(),intensity:68,blur:16,
         opaque:false,motion:false,performance:false,auto_update:true,tray:false,close:false,
         remember:true,notifications:true,startup:false,record:false,collapsed:false,deepbind:false}}
 }
@@ -26,6 +26,11 @@ pub struct Config {
 }
 
 impl Config {
+    /// Settings saved with the former teal default follow the new default accent.
+    pub fn migrate(&mut self) {
+        if self.settings.accent.eq_ignore_ascii_case("#76e5c4") {self.settings.accent=Preferences::default().accent}
+    }
+
     pub fn validate(&self)->Result<()> {
         self.library.validate()?;
         let p=&self.settings;
