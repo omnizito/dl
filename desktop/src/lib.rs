@@ -25,8 +25,13 @@ pub enum Request {
     Window(WindowAction),Direct,Snapshot,Cancel,Check,Auto,Launch,Install,Verify,Repair,Uninstall,
     Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
     Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv,
-    ExportFlags(dl_core::flags::Flags),Companion(Companion),AppUpdate(AppUpdate)
+    ExportFlags(dl_core::flags::Flags),Companion(Companion),AppUpdate(AppUpdate),
+    LaunchAs(String),Program(ProgramAction)
 }
+
+#[derive(Deserialize)]
+#[serde(rename_all="camelCase")]
+pub enum ProgramAction { Add, Remove(usize), Enable(usize,bool) }
 
 #[derive(Deserialize)]
 pub enum AppUpdate { Check, Install }
@@ -134,7 +139,7 @@ impl Launcher {
             "latest":state.latest.as_ref().map(|v|&v.version),"standard":platform::standard(),
             "status":state.failed.unwrap_or(status),"hardware":state.hardware,"log":state.log,
             "sessions":state.sessions,"blocked":c.blocked,"checked":c.checked,"running":state.running,
-            "warning":state.warning,"appUpdates":true,"deepbind":c.deepbind,
+            "warning":state.warning,"appUpdates":true,"deepbind":c.deepbind,"programs":c.programs.iter().map(|p|json!({"path":p.path,"enabled":p.enabled,"name":p.path.file_stem().map(|s|s.to_string_lossy())})).collect::<Vec<_>>(),
             "appUpdate":state.app_latest.as_ref().filter(|r|selfupdate::newer(&r.version,VERSION)).map(|r|&r.version)})
     }
 
@@ -234,6 +239,25 @@ impl Launcher {
             Library(next)=>self.configure(|c|c.library=next),
             Export(p)=>{p.validate()?;self.export("profile","json",&serde_json::to_vec_pretty(&p)?)}
             AppUpdate(_)=>self.install_update(&emit),
+            Program(action)=>{
+                let added=match action{ProgramAction::Add=>match companion::choose_program()?{Some(p)=>Some(p),None=>return Ok(Value::Null)},_=>None};
+                let mut message=String::new();
+                let mut error=None;
+                self.configure(|c|match action{
+                    ProgramAction::Add=>{
+                        let path=added.clone().expect("chosen above");
+                        if c.programs.iter().any(|p|p.path==path){error=Some("This program is already in the list");return}
+                        if c.programs.len()>=companion::PROGRAM_LIMIT{error=Some("Up to 8 extra programs");return}
+                        message=format!("Added {}",path.file_stem().unwrap_or_default().to_string_lossy());
+                        c.programs.push(config::Program{path,enabled:true});
+                    }
+                    ProgramAction::Remove(i) if i<c.programs.len()=>{c.programs.remove(i);message="Program removed".into();}
+                    ProgramAction::Enable(i,on) if i<c.programs.len()=>c.programs[i].enabled=on,
+                    _=>error=Some("Program no longer in the list")
+                })?;
+                if let Some(e)=error{bail!(e)}
+                Ok(if message.is_empty(){Value::Null}else{json!(message)})
+            }
             ExportFlags(f)=>{flags::validate(&f)?;self.export("fastflags","json",&serde_json::to_vec_pretty(&f)?)}
             Companion(action)=>{
                 let path=match action{
@@ -274,7 +298,7 @@ impl Launcher {
             }
             Source(name)=>{platform::source(&name)?;Ok(Value::Null)}
             Shortcut=>{platform::shortcut()?;Ok(json!("Created Deepwoken (DL) on the desktop"))}
-            Auto|Launch|Install|Verify|Check|Repair|Uninstall=>self.player(request,emit),
+            Auto|Launch|LaunchAs(_)|Install|Verify|Check|Repair|Uninstall=>self.player(request,emit),
             _=>unreachable!()
         }
     }

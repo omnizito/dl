@@ -1,4 +1,4 @@
-use anyhow::{Result,ensure};
+use anyhow::{Context,Result,ensure};
 use dl_core::{flags,profiles::Library};
 use serde::{Deserialize,Serialize};
 use std::{collections::BTreeSet,path::PathBuf};
@@ -24,8 +24,13 @@ impl Default for Preferences {
 pub struct Config {
     pub library:Library,pub settings:Preferences,pub parent:Option<PathBuf>,
     pub blocked:BTreeSet<String>,pub checked:Option<u64>,
-    #[serde(default)] pub deepbind:Option<PathBuf>
+    #[serde(default)] pub deepbind:Option<PathBuf>,
+    #[serde(default)] pub programs:Vec<Program>
 }
+
+#[derive(Deserialize,Serialize,Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Program {pub path:PathBuf,pub enabled:bool}
 
 impl Config {
     /// Settings saved with the former teal default follow the new default accent.
@@ -41,12 +46,16 @@ impl Config {
         ensure!(p.intensity<=100 && p.blur<=30,"Appearance out of range");
         ensure!(!p.close || (!p.tray && !p.record),"Close after launching conflicts with tray or recording");
         ensure!(!p.deepbind || self.deepbind.is_some(),"Choose the Deepbind program first");
+        ensure!(self.programs.len()<=crate::companion::PROGRAM_LIMIT,"Up to 8 extra programs");
         ensure!(self.blocked.iter().all(|id|flags::registry().items.iter().any(|g|g.ids.contains(id))),"Unrecognized compatibility record");
         Ok(())
     }
 
-    pub fn launch_profile(&self)->Result<dl_core::profiles::Profile>{
-        let p=self.library.selected()?;
+    pub fn launch_profile(&self,name:Option<&str>)->Result<dl_core::profiles::Profile>{
+        let p=match name{
+            Some(n)=>self.library.profiles.iter().find(|p|p.name==n).context("Choose an existing launch profile")?,
+            None=>self.library.selected()?
+        };
         p.validate()?;
         ensure!(p.flags.keys().all(|k|!self.blocked.contains(k)),"This profile contains a setting missing from the last allowlist check. Disable it or choose Default.");
         Ok(p.clone())

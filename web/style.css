@@ -212,3 +212,6 @@ dialog textarea{resize:vertical;min-height:150px}
 .erow.bad input{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
 .ehead{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:4px 0 8px}
 .hero .credit{position:absolute;top:auto;right:auto;left:22px;bottom:12px;white-space:nowrap;font-size:10px;color:#d8dbe0b3;letter-spacing:.02em;text-shadow:0 1px 3px #000a}
+.launch-with{margin-top:10px}.launch-with .select{min-height:30px;font-size:12px;background:#0c0f1366;border-color:#ffffff26;color:#eef0f2}
+.program{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:8px 0;border-top:1px solid var(--stroke)}
+.program code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

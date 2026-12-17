@@ -61,7 +61,7 @@
     await refresh()
     if(result)tell(result)
     done=result
-    if(method==='launch'&&snap?.running){
+    if((method==='launch'||method==='launchAs')&&snap?.running){
      if(prefs?.close)win('quit')
      else if(prefs?.tray)win('tray')
     }
@@ -383,9 +383,10 @@
         <Icon name={snap.running?'Activity':busy?'LoaderCircle':'Play'} solid={!busy&&!snap.running} size={20}/>
         {snap.running?'Player running':busy?'Working…':'Launch Deepwoken'}
        </button>
+       <div class="launch-with"><Select label="Launch with another profile" value="Launch with…" options={names.filter(n=>n!==original.name)} change={v=>command('launchAs',v)} disabled={busy||snap.running}/></div>
        {#if !snap.installed}<small>Installs the dedicated Player on first launch</small>
        {:else if snap.running}<small>Join status unavailable · Check the Player</small>
-       {:else if prefs.deepbind&&snap.deepbind}<small>Deepbind opens with Deepwoken</small>{/if}
+       {:else if (prefs.deepbind&&snap.deepbind)||snap.programs.some(p=>p.enabled)}<small>Opens with Deepwoken · {[...(prefs.deepbind&&snap.deepbind?['Deepbind']:[]),...snap.programs.filter(p=>p.enabled).map(p=>p.name)].join(', ')}</small>{/if}
       </div>
       <small class="credit">Art · SudoMesh · Official Deepwoken thumbnail</small>
      </section>
@@ -516,6 +517,11 @@
       {@render toggle('Open Deepbind with Deepwoken',snap.deepbind?'Start Deepbind after the dedicated Player launches. Skipped if it is already running.':'Find or choose the Deepbind program below first.',prefs.deepbind,v=>preference({deepbind:v}),!snap.deepbind)}
       <div class="setting stack"><strong>Deepbind program</strong><code>{snap.deepbind??'Not set'}</code>
        <div class="actions wrap">{@render button('Find Deepbind','Search',()=>command('companion','Detect'),busy)}{@render button('Choose file','FolderOpen',()=>command('companion','Choose'),busy)}{#if snap.deepbind}{@render button('Remove','X',()=>command('companion','Clear'),busy)}{/if}</div></div>
+      <div class="setting stack"><strong>Other programs to open with Deepwoken</strong><p>Add programs such as Discord or OBS. They start after the Player, unless already running. Roblox Player files cannot be added. Up to 8.</p>
+       {#each snap.programs as prog,i}
+        <div class="program"><Switch label={'Open '+prog.name+' with Deepwoken'} checked={prog.enabled} change={v=>command('program',{enable:[i,v]})} disabled={busy}/><div class="min-w-0"><b>{prog.name}</b><code title={prog.path}>{prog.path}</code></div>{@render mini('Remove '+prog.name,'Trash2',()=>command('program',{remove:i}),busy)}</div>
+       {/each}
+       <div class="actions">{@render button('Add program','Plus',()=>command('program','add'),busy||snap.programs.length>=8)}</div></div>
       <div class="setting stack"><strong>DL updates</strong><p>{snap.appUpdate?`DL ${snap.appUpdate} is available. You have ${snap.version}.`:`DL ${snap.version}. Checks the project’s GitHub releases.`} The installer is verified against the release checksums, then DL closes while it runs.</p>
        <div class="actions wrap">{@render button('Check for updates','RefreshCw',()=>command('appUpdate','Check'),busy)}{#if snap.appUpdate}{@render button('Install DL '+snap.appUpdate,'Download',()=>ask('Update DL?',updateDL),busy||snap.running,'accent')}{/if}</div></div>
       {@render toggle('Check for DL updates on startup','Ask GitHub for the latest DL release each time DL opens. Nothing is installed without your confirmation.',prefs.dlUpdates,v=>preference({dlUpdates:v}))}

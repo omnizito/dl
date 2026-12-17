@@ -7,7 +7,8 @@ impl Launcher {
         use Request::*;
         let notify=emit.as_ref();
         let config=self.state().config.clone();
-        let profile=if matches!(request,Launch){Some(config.launch_profile()?)}else{None};
+        let profile=match &request{Launch=>Some(config.launch_profile(None)?),LaunchAs(name)=>Some(config.launch_profile(Some(name))?),_=>None};
+        let launching=profile.is_some();
         let dl=self.location()?;
         if !matches!(request,Check){
             ensure!(!self.state().running,"Close the dedicated Player first");
@@ -55,7 +56,7 @@ impl Launcher {
             return Ok(Value::Null)
         }
         let changed=current.as_ref()!=Some(&latest);
-        if matches!(request,Launch) && changed && current.is_some() && !config.settings.auto_update{
+        if launching && changed && current.is_some() && !config.settings.auto_update{
             bail!("A production update is required. Choose Update in Settings before launching.")
         }
         let replace=changed || matches!(request,Repair);
@@ -100,7 +101,15 @@ impl Launcher {
             },
             _=>String::new()
         };
-        Ok(json!(format!("Player started. Check the Roblox window for sign-in and join status.{companion}")))
+        // Extra programs are optional too. Report the ones that failed without failing the launch.
+        let mut failed=Vec::new();
+        for program in config.programs.iter().filter(|p|p.enabled){
+            let name=program.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            if let Err(e)=companion::open_program(&program.path){self.record(&format!("{name} could not be opened"));failed.push(format!("{name}: {e}"))}
+        }
+        let others=if failed.is_empty(){String::new()}else{format!(" Could not open {}.",failed.join("; "))};
+        let with=match &request{LaunchAs(name)=>format!(" with {name}"),_=>String::new()};
+        Ok(json!(format!("Player started{with}. Check the Roblox window for sign-in and join status.{companion}{others}")))
     }
 
     fn verify(&self,dl:&Installation,v:&Version,emit:&Emit)->Result<()> {

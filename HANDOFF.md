@@ -23,6 +23,11 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
+## 0.1.4
+
+- **Launch with another profile.** `LaunchAs(name)` launches a saved profile once without changing the active one. The profile is validated like a normal launch.
+- **Other programs.** `config.programs` holds up to 8 executables chosen only through the native dialog (`Program(Add|Remove|Enable)` never carries a path). Roblox Player file names and DL itself are refused. Each starts after the Player unless a process with the same file name runs. A failure is reported without failing the launch. Programs are started without arguments, so launchers that need arguments (Discord's `Update.exe`) should be replaced by the program itself.
+
 ## 0.1.3
 
 - **DL self-update.** `core/src/selfupdate.rs` reads `api.github.com/repos/omnizito/dl/releases/latest`, requires a final release with `DL_<version>_x64-setup.exe` and `SHA256SUMS.txt`, follows one redirect only to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`, checks size and SHA-256, saves to `%LOCALAPPDATA%\DeepwokenLauncher\Updates`, starts the installer and closes DL. The binaries are unsigned, so the checksum proves an intact download from the release, not the publisher. The startup check (`dlUpdates`, default on) is read-only and can run beside a Player operation. Parsing was checked against the real v0.1.1 release. The full download and install path was not run on Windows yet.
