@@ -18,6 +18,11 @@
 
 - **Release 0.1.1.** Versions are bumped to 0.1.1. `.github/workflows/release.yml` builds on `windows-latest` for pushes to `main`, `claude/**` and `v*` tags: check, frontend build, `cargo test`, NSIS build, packaged UI test, checksums, then, for a tag or a commit message containing `[release]`, a **draft** release with notes from `.github/release-notes/`. On hosted runners the packaged UI test cannot connect to WebView2 (no interactive desktop), so that step is non-blocking there: run `npm test` on a Windows desktop and do a launch check before publishing the draft by hand. README screenshots are `verification/readme-*.webp`, rendered from the built UI with sample data.
 
+## 0.1.2
+
+- **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
+- **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
+
 ## Architecture
 
 - `src-tauri/src/main.rs` owns the Tauri 2 window, local-origin checks, tray and single-instance handling. `desktop/src/lib.rs` validates typed requests and persists state under `%LOCALAPPDATA%\DeepwokenLauncher`. `player.rs` serializes installation and launch work. `platform.rs` and `sessions.rs` handle Windows integration and optional diagnostics.

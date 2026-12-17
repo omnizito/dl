@@ -16,9 +16,9 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 
 | Download | Use it to |
 | --- | --- |
-| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.1/DL_0.1.1_x64-setup.exe) | Install DL for the current Windows user. |
-| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.1/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
-| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.1/SHA256SUMS.txt) | Verify the downloaded files. |
+| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.2/DL_0.1.2_x64-setup.exe) | Install DL for the current Windows user. |
+| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.2/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
+| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.2/SHA256SUMS.txt) | Verify the downloaded files. |
 
 ## Get started
 
@@ -31,7 +31,8 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 - **Graphics profiles** with built-in presets, custom profiles, JSON import and export, and a side-by-side comparison.
 - **Quality level from 1 to 21**, texture tiers, MSAA, DPI scaling, and fullscreen behavior. Graphics, FastFlags, and Optimization share the same profile.
 - **FastFlag editor** in **FastFlags → Editor**. Add, edit and delete flags, paste a JSON object or single lines such as `Name=Value`, import or export a `.json` file, or copy the profile as JSON or lines. Only flags on the Roblox allowlist are kept, because Roblox ignores the rest.
-- **Use at your own risk** flags in **FastFlags**: No fog (gray sky with the paused voxelizer), grass distance and motion, and geometry detail distances. Their effect in Deepwoken is unverified, and they can hide visual cues.
+- **Use at your own risk** flags in **FastFlags**: presets No fog, No grass, Still grass, Short grass, Clean view, Lowest and Reduced geometry detail, and Potato mode, plus grass and geometry distance fields. Their effect in Deepwoken is unverified, and they can hide visual cues.
+- **Share profiles by code.** In **Profiles**, **Copy share code** copies a `DL1-…` code. A friend uses **Import code** to add it. DL validates every flag first.
 - **Deepbind** can open alongside Deepwoken. Set it up in **Settings → General**.
 - **Renderer preferences** for DirectX 11, Vulkan, and OpenGL, alongside Automatic. Roblox can choose to fall back. DL displays the requested renderer in the interface.
 - **Installation management** with update checks, cancellation, file verification, repair, and removal of the dedicated Player.

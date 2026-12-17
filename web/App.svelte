@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {rpc,subscribe,api,active,allowlisted,bytes,choice,count,desc,equal,groups,lines,parseFlags,registry,renderers,selectRenderer,update,problem as flagProblem,type Group,type Snapshot,type Library,type Profile,type Flags,type Progress,type Preferences} from './model'
+ import {rpc,subscribe,api,active,allowlisted,bytes,choice,count,desc,equal,groups,lines,parseFlags,readShareCode,shareCode,registry,renderers,selectRenderer,update,problem as flagProblem,type Group,type Snapshot,type Library,type Profile,type Flags,type Progress,type Preferences} from './model'
  import Icon from './Icon.svelte'
  import Select from './Select.svelte'
  import Switch from './Switch.svelte'
@@ -15,7 +15,11 @@
   {label:'No fog',icon:'Haze',detail:'Gray sky with the paused voxelizer, the combination commonly used to remove fog and atmosphere. Lighting can stay stale after moving between areas.',flags:{FFlagDebugSkyGray:'True',DFFlagDebugPauseVoxelizer:'True'}},
   {label:'No grass',icon:'Layers',detail:'Set the near and far grass distances to 0. Removes rendered terrain grass and the cover it gives.',flags:{FIntFRMMinGrassDistance:'0',FIntFRMMaxGrassDistance:'0'}},
   {label:'Still grass',icon:'Waves',detail:'Set the grass motion factor to 0 so animated grass stops moving.',flags:{FIntGrassMovementReducedMotionFactor:'0'}},
-  {label:'Lowest geometry detail',icon:'Box',detail:'Switch solid geometry to its lowest detail tier at every distance. Buildings and props can look simplified.',flags:{DFIntCSGLevelOfDetailSwitchingDistance:'0',DFIntCSGLevelOfDetailSwitchingDistanceL12:'0',DFIntCSGLevelOfDetailSwitchingDistanceL23:'0',DFIntCSGLevelOfDetailSwitchingDistanceL34:'0'}}
+  {label:'Lowest geometry detail',icon:'Box',detail:'Switch solid geometry to its lowest detail tier at every distance. Buildings and props can look simplified.',flags:{DFIntCSGLevelOfDetailSwitchingDistance:'0',DFIntCSGLevelOfDetailSwitchingDistanceL12:'0',DFIntCSGLevelOfDetailSwitchingDistanceL23:'0',DFIntCSGLevelOfDetailSwitchingDistanceL34:'0'}},
+  {label:'Clean view',icon:'Image',detail:'No fog plus still grass. Keeps grass cover but removes fog and grass motion.',flags:{FFlagDebugSkyGray:'True',DFFlagDebugPauseVoxelizer:'True',FIntGrassMovementReducedMotionFactor:'0'}},
+  {label:'Short grass',icon:'Layers',detail:'Draw grass only near the camera (0 to 60 studs). Keeps nearby cover and drops distant grass.',flags:{FIntFRMMinGrassDistance:'0',FIntFRMMaxGrassDistance:'60'}},
+  {label:'Reduced geometry distance',icon:'Box',detail:'Switch solid geometry to lower detail sooner (100, 200, 300 and 400 studs). Less aggressive than Lowest geometry detail.',flags:{DFIntCSGLevelOfDetailSwitchingDistance:'100',DFIntCSGLevelOfDetailSwitchingDistanceL12:'200',DFIntCSGLevelOfDetailSwitchingDistanceL23:'300',DFIntCSGLevelOfDetailSwitchingDistanceL34:'400'}},
+  {label:'Potato mode',icon:'Gauge',detail:'Everything at its lowest: no fog, no grass, still grass, lowest geometry detail, quality level 1, low textures and no MSAA. The game will look very plain.',flags:{FFlagDebugSkyGray:'True',DFFlagDebugPauseVoxelizer:'True',FIntFRMMinGrassDistance:'0',FIntFRMMaxGrassDistance:'0',FIntGrassMovementReducedMotionFactor:'0',DFIntCSGLevelOfDetailSwitchingDistance:'0',DFIntCSGLevelOfDetailSwitchingDistanceL12:'0',DFIntCSGLevelOfDetailSwitchingDistanceL23:'0',DFIntCSGLevelOfDetailSwitchingDistanceL34:'0',DFIntDebugFRMQualityLevelOverride:'1',DFFlagTextureQualityOverrideEnabled:'True',DFIntTextureQualityOverride:'0',FIntDebugForceMSAASamples:'1'}}
  ]
  const appearance=['Dark','Light','System']
  const optimization:Record<string,string>={texture:'Reduce texture workload',msaa:'Reduce edge sampling',dpi:'Render at native resolution',fullscreen:'Alternate fullscreen behavior'}
@@ -176,6 +180,12 @@
   try{
    if(file.size>65536)throw Error('Profile exceeds 64 KiB')
    const p=await rpc<Profile>('import',await file.text())
+   ask('Import profile',()=>add(input.trim(),p.flags),names.includes(p.name)?p.name+' copy':p.name)
+  }catch(e){fail(e)}
+ }
+ async function importCode(code:string){
+  try{
+   const p=await rpc<Profile>('import',readShareCode(code))
    ask('Import profile',()=>add(input.trim(),p.flags),names.includes(p.name)?p.name+' copy':p.name)
   }catch(e){fail(e)}
  }
@@ -459,7 +469,7 @@
      {#each groups.filter(g=>g.key==='quality') as g}{@render flagCard(g,2)}{/each}
      <button class="pane renderer" onclick={()=>{flagTab='Use at your own risk';go(1)}}><Icon name="Haze"/><div><strong>No fog, grass and geometry distance</strong><p>{count(Object.fromEntries(Object.entries(draft).filter(([k])=>riskGroups.some(g=>g.ids.includes(k)))))} enabled · Open in FastFlags → Use at your own risk</p></div><Icon name="ChevronRight" size={17}/></button>
     {:else if page===4}
-     <div class="head"><div class="actions">{@render button('New profile','Plus',()=>changeProfile('New profile'),false,'accent')}{@render button('Duplicate','Copy',()=>changeProfile('Duplicate profile'))}</div><div class="actions">{@render actions()}{@render mini('Restore built-in profiles','RotateCcw',()=>changeProfile('Restore built-in profiles?'))}</div></div>
+     <div class="head"><div class="actions">{@render button('New profile','Plus',()=>changeProfile('New profile'),false,'accent')}{@render button('Duplicate','Copy',()=>changeProfile('Duplicate profile'))}{@render button('Copy share code','Share2',()=>copy(shareCode({name:original!.name,flags:draft}),'share code for '+original!.name))}{@render button('Import code','ClipboardPaste',()=>ask('Import profile code',()=>void importCode(input)))}</div><div class="actions">{@render actions()}{@render mini('Restore built-in profiles','RotateCcw',()=>changeProfile('Restore built-in profiles?'))}</div></div>
      <div class="cards">
       {#each snap.library.profiles as p,i}
        <button class="pane profile" class:chosen={original.name===p.name} aria-pressed={original.name===p.name} onclick={()=>choose(p.name)}>
@@ -540,6 +550,9 @@
     <datalist id="allowlisted">{#each [...allowlisted].filter(id=>!(id in draft)) as id}<option value={id}></option>{/each}</datalist>
     <label>Value<input required type="text" spellcheck="false" bind:value={input2}/></label>
     <p>Only flags on the Roblox allowlist are accepted.</p>
+   {:else if modal==='Import profile code'}
+    <label>Profile code<textarea required rows="5" spellcheck="false" placeholder="DL1-…" bind:value={input}></textarea></label>
+    <p>Paste a code from Copy share code. DL checks every flag before adding the profile.</p>
    {:else if modal==='Import FastFlags'}
     <label>JSON or single lines<textarea required rows="9" spellcheck="false" placeholder={'{"FFlagDebugSkyGray": "True"}\nDFFlagDebugPauseVoxelizer=True'} bind:value={input}></textarea></label>
     <p>Imported flags are added to the current draft. Existing values with the same name are replaced.</p>

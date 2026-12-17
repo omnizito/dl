@@ -114,3 +114,22 @@ export const renderers=[
  ['Vulkan','Request Vulkan on a compatible driver. The Player may fall back to another renderer.','Preference'],
  ['OpenGL','Request OpenGL on a compatible driver. The Player may fall back to another renderer.','Preference']
 ].map(([label,description,status])=>({label,description,status,group:rendererGroups.find(g=>g.label===label)}))
+/** Share codes are DL1- plus base64url JSON of {n:name,f:flags}. Import validates them in Rust like a profile file. */
+const SHARE='DL1-'
+export function shareCode(p:Profile){
+ const bytes=new TextEncoder().encode(JSON.stringify({n:p.name,f:p.flags}))
+ return SHARE+btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+}
+export function readShareCode(code:string):string{
+ const body=code.trim().replace(/\s+/g,'')
+ if(!body.startsWith(SHARE))throw Error('Paste a DL profile code that starts with '+SHARE)
+ if(body.length>16384)throw Error('This profile code is too long')
+ let data:unknown
+ try{
+  const b64=body.slice(SHARE.length).replace(/-/g,'+').replace(/_/g,'/')
+  data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))))
+ }catch{throw Error('This profile code is damaged or incomplete')}
+ const {n,f}=(data??{}) as {n?:unknown,f?:unknown}
+ if(typeof n!=='string'||!f||typeof f!=='object'||Array.isArray(f))throw Error('This profile code is damaged or incomplete')
+ return JSON.stringify({name:n,flags:f})
+}

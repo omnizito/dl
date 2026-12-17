@@ -29,7 +29,11 @@ These groups are on the Roblox allowlist but change what the scene shows. They a
 | Grass rendering distance | `FIntFRMMinGrassDistance`, `FIntFRMMaxGrassDistance` | `"0"` through `"1000"` each |
 | Grass motion | `FIntGrassMovementReducedMotionFactor` | `"0"` through `"1000"` |
 
-Presets: **No fog** writes Gray sky and Pause voxelizer together, the combination commonly used by other launchers to remove fog. **No grass** sets both grass distances to `0`. **Still grass** sets the motion factor to `0`. **Lowest geometry detail** sets all four distances to `0`. None of these were tested in Deepwoken for this release. Paused voxel lighting can stay stale between areas. The ranges are DL's input bounds, not documented Roblox limits.
+Presets: **No fog** writes Gray sky and Pause voxelizer together, the combination commonly used by other launchers to remove fog. **No grass** sets both grass distances to `0`. **Still grass** sets the motion factor to `0`. **Lowest geometry detail** sets all four distances to `0`. **Clean view** combines No fog and Still grass. **Short grass** sets the distances to `0` and `60`. **Reduced geometry distance** sets `100`, `200`, `300` and `400`. **Potato mode** combines No fog, No grass, Still grass and Lowest geometry detail with quality level `1`, the Low texture tier and single sampling. Turning a preset off removes all of its identifiers, including ones another preset shares. None of these were tested in Deepwoken for this release. Paused voxel lighting can stay stale between areas. The ranges are DL's input bounds, not documented Roblox limits.
+
+### Share codes
+
+**Profiles → Copy share code** copies `DL1-` followed by base64url JSON `{"n":name,"f":flags}`. **Import code** decodes it and sends the same profile JSON through the Rust import validation used for files, so unreviewed names, invalid values and oversized input fail. Codes are limited to 16 KiB.
 
 ### FastFlag editor
 
