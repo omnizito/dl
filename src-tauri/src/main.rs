@@ -105,6 +105,7 @@ fn wants_launch(mut args:impl Iterator<Item=String>)->bool {
 }
 
 fn main() {
+    dl_desktop::finish_update();
     tauri::Builder::default()
     .plugin(tauri_plugin_single_instance::init(|app,args,_|{
         show(app);

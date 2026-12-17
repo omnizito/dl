@@ -33,7 +33,7 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 - **FastFlag editor** in **FastFlags → Editor**. Add, edit and delete flags, paste a JSON object or single lines such as `Name=Value`, import or export a `.json` file, or copy the profile as JSON or lines. Only flags on the Roblox allowlist are kept, because Roblox ignores the rest.
 - **Use at your own risk** flags in **FastFlags**: presets No fog, No grass, Still grass, Short grass, Clean view, Lowest and Reduced geometry detail, and Potato mode, plus grass and geometry distance fields. Their effect in Deepwoken is unverified, and they can hide visual cues.
 - **Share profiles by code.** In **Profiles**, **Copy share code** copies a `DL1-…` code. A friend uses **Import code** to add it. DL validates every flag first.
-- **DL updates itself.** On startup DL checks the latest GitHub release. In **Settings → General**, **Install** downloads the installer, checks it against the release's `SHA256SUMS.txt`, starts it and closes DL. You can turn the startup check off.
+- **DL updates itself.** On startup DL checks the latest GitHub release. In **Settings → General**, **Install** downloads the update and checks it against the release's `SHA256SUMS.txt`. The installed version runs the new installer. The portable `DL.exe` replaces itself in its folder and restarts. You can turn the startup check off.
 - **Launch with another profile** from the menu under **Launch Deepwoken**, without changing the active profile.
 - **Other programs** such as Discord or OBS can open with Deepwoken. Add up to 8 in **Settings → General**.
 - **Deepbind** can open alongside Deepwoken. Set it up in **Settings → General**.

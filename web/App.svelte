@@ -79,7 +79,7 @@
   }catch{/* Offline or GitHub unavailable: try again next start */}
  }
  async function updateDL(){
-  if((await command('appUpdate','Install'))?.includes('installer started'))win('quit')
+  if((await command('appUpdate','Install'))?.includes('DL will'))win('quit')
  }
  async function start(){
   try{
@@ -522,7 +522,7 @@
         <div class="program"><Switch label={'Open '+prog.name+' with Deepwoken'} checked={prog.enabled} change={v=>command('program',{enable:[i,v]})} disabled={busy}/><div class="min-w-0"><b>{prog.name}</b><code title={prog.path}>{prog.path}</code></div>{@render mini('Remove '+prog.name,'Trash2',()=>command('program',{remove:i}),busy)}</div>
        {/each}
        <div class="actions">{@render button('Add program','Plus',()=>command('program','add'),busy||snap.programs.length>=8)}</div></div>
-      <div class="setting stack"><strong>DL updates</strong><p>{snap.appUpdate?`DL ${snap.appUpdate} is available. You have ${snap.version}.`:`DL ${snap.version}. Checks the project’s GitHub releases.`} The installer is verified against the release checksums, then DL closes while it runs.</p>
+      <div class="setting stack"><strong>DL updates</strong><p>{snap.appUpdate?`DL ${snap.appUpdate} is available. You have ${snap.version}.`:`DL ${snap.version}. Checks the project’s GitHub releases.`} The download is verified against the release checksums. The installed version runs the new installer. The portable DL.exe replaces itself and restarts.</p>
        <div class="actions wrap">{@render button('Check for updates','RefreshCw',()=>command('appUpdate','Check'),busy)}{#if snap.appUpdate}{@render button('Install DL '+snap.appUpdate,'Download',()=>ask('Update DL?',updateDL),busy||snap.running,'accent')}{/if}</div></div>
       {@render toggle('Check for DL updates on startup','Ask GitHub for the latest DL release each time DL opens. Nothing is installed without your confirmation.',prefs.dlUpdates,v=>preference({dlUpdates:v}))}
      {:else if section==='Appearance'}
@@ -583,7 +583,7 @@
     <p>Imported flags are added to the current draft. Existing values with the same name are replaced.</p>
    {:else if modal==='Configuration preview'}<pre>{JSON.stringify(draft,null,2)}</pre><p>ClientSettings / ClientAppSettings.json</p>
    {:else if modal==='Uninstall dedicated Player?'}<p>Remove the managed Player files under {snap?.path}. Your profiles and standard Roblox installation stay in place.</p>
-   {:else if modal==='Update DL?'}<p>DL downloads the {snap?.appUpdate} installer from GitHub, checks it against the published checksums, starts it and closes. Your profiles and settings stay in place.</p>
+   {:else if modal==='Update DL?'}<p>DL downloads version {snap?.appUpdate} from GitHub and checks it against the published checksums. The installed version then starts the installer and closes. The portable DL.exe replaces itself, keeps the previous copy as DL.exe.old until the next start, and restarts. Your profiles and settings stay in place.</p>
    {:else if modal==='Replace Custom?'}<p>Default is protected. Saving will replace your existing Custom overrides.</p>
    {:else if modal==='Save before launching'}<p>Save the current overrides and launch the dedicated Player.</p>
    {:else}<p>Confirm this change for DL. {modal==='Reset all overrides?'?'You can discard the changes before saving.':'This action cannot be undone.'}</p>{/if}

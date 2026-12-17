@@ -162,9 +162,12 @@ mod tests {
 }
 
 /// Start a program in its own folder. ShellExecute also handles a UAC prompt if the program requests one.
-pub fn run(exe:&Path)->Result<()> {
+pub fn run(exe:&Path)->Result<()> {run_with(exe,"")}
+/// Start a program with fixed arguments chosen by DL, never by IPC.
+pub fn run_with(exe:&Path,args:&str)->Result<()> {
     let dir=exe.parent().context("Unsupported program path")?;
-    let code=unsafe {ShellExecuteW(null_mut(),wide("open").as_ptr(),wide(exe).as_ptr(),null(),wide(dir).as_ptr(),SW_SHOWNORMAL)};
+    let params=wide(args);
+    let code=unsafe {ShellExecuteW(null_mut(),wide("open").as_ptr(),wide(exe).as_ptr(),if args.is_empty(){null()}else{params.as_ptr()},wide(dir).as_ptr(),SW_SHOWNORMAL)};
     ensure!(code as isize>32,"Windows could not start {}",exe.display());
     Ok(())
 }

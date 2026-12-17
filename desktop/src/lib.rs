@@ -205,9 +205,23 @@ impl Launcher {
         let release=selfupdate::latest()?;
         self.state().app_latest=Some(release.clone());
         ensure!(selfupdate::newer(&release.version,VERSION),"DL {VERSION} is already up to date");
-        let installer=selfupdate::download(&release,&self.home.join("Updates"),&self.cancel,|done,total|{
-            emit(json!({"phase":"Downloading DL update","done":done,"total":total}))
-        }).map_err(|e|if self.cancel.load(Ordering::Acquire){anyhow::anyhow!("DL update cancelled")}else{e})?;
+        let progress=|done,total|emit(json!({"phase":"Downloading DL update","done":done,"total":total}));
+        let cancelled=|e:anyhow::Error|if self.cancel.load(Ordering::Acquire){anyhow::anyhow!("DL update cancelled")}else{e};
+        let exe=std::env::current_exe()?;
+        if selfupdate::is_portable(&exe){
+            // Portable: stage beside the running executable so the final rename stays on one volume.
+            let dir=exe.parent().context("Unsupported program path")?;
+            let staged=dir.join(format!(".DL-{}-update.exe",release.version));
+            selfupdate::download(&release,selfupdate::Kind::Portable,&staged,&self.cancel,progress).map_err(cancelled)?;
+            selfupdate::replace_running(&exe,&staged)?;
+            platform::run_with(&exe,&format!("--updated {}",std::process::id()))?;
+            self.record(&format!("Updated portable DL to {}",release.version));
+            return Ok(json!(format!("DL {} installed. DL will restart.",release.version)))
+        }
+        storage::mkdir(&self.home.join("Updates"))?;
+        let installer=self.home.join("Updates").join(format!("DL_{}_x64-setup.exe",release.version));
+        storage::safe(&installer)?;
+        selfupdate::download(&release,selfupdate::Kind::Installer,&installer,&self.cancel,progress).map_err(cancelled)?;
         platform::run(&installer)?;
         self.record(&format!("Started the DL {} installer",release.version));
         Ok(json!(format!("DL {} installer started. DL will close.",release.version)))
@@ -302,6 +316,34 @@ impl Launcher {
             _=>unreachable!()
         }
     }
+}
+
+/// After a portable update the new DL is started with `--updated <pid>`. Wait for that
+/// process to exit so the single-instance check does not hand off to the closing copy.
+pub fn updated_from(mut args:impl Iterator<Item=String>)->Option<u32> {
+    args.next()?;
+    if args.next().as_deref()!=Some("--updated"){return None}
+    let pid=args.next()?.parse().ok()?;
+    args.next().is_none().then_some(pid)
+}
+
+pub fn finish_update() {
+    let Some(pid)=updated_from(std::env::args()) else {return};
+    use windows_sys::Win32::{Foundation::CloseHandle,System::Threading::{OpenProcess,WaitForSingleObject,PROCESS_SYNCHRONIZE}};
+    unsafe {
+        let handle=OpenProcess(PROCESS_SYNCHRONIZE,0,pid);
+        if !handle.is_null(){WaitForSingleObject(handle,30_000);CloseHandle(handle);}
+    }
+    if let Ok(exe)=std::env::current_exe(){let _=std::fs::remove_file(selfupdate::previous(&exe));}
+}
+
+#[test]
+fn update_restart_argument_is_exact(){
+    let a=|v:&[&str]|updated_from(v.iter().map(|s|s.to_string()));
+    assert_eq!(a(&["DL.exe","--updated","42"]),Some(42));
+    assert_eq!(a(&["DL.exe","--updated","x"]),None);
+    assert_eq!(a(&["DL.exe","--updated","42","--launch"]),None);
+    assert_eq!(a(&["DL.exe","--launch"]),None);
 }
 
 #[cfg(test)]
