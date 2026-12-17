@@ -91,6 +91,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "v${env:VERSION}"
+          # The same commit reaches main after the branch run already drafted it. Skip instead of failing.
           gh release view $tag 2>$null
-          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists. Delete the draft or bump the version." }
+          if ($LASTEXITCODE -eq 0) { "::notice::Release $tag already exists. Nothing to draft."; exit 0 }
           gh release create $tag --draft --target "${{ github.sha }}" --title "DL $tag" --notes-file ".github/release-notes/$tag.md" (Get-ChildItem release | ForEach-Object FullName)
