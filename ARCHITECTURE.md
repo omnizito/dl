@@ -44,7 +44,7 @@ The installer may **read** a matching package under standard `Roblox\Downloads`,
 
 ## Launch and recording
 
-[Profiles](core/src/profiles.rs) and [flags](core/src/flags.rs) enforce the [reviewed choices](FASTFLAGS.md) in Rust. [Configuration](desktop/src/config.rs) also checks the most recent successful allowlist result. Automatic updates can be disabled. A stale build then requires a manual update.
+[Self-update](core/src/selfupdate.rs) checks the project's latest GitHub release, follows one redirect to GitHub's asset hosts and verifies the installer against the release checksums before starting it. [Profiles](core/src/profiles.rs) and [flags](core/src/flags.rs) enforce the [reviewed choices](FASTFLAGS.md) in Rust. [Configuration](desktop/src/config.rs) also checks the most recent successful allowlist result. Automatic updates can be disabled. A stale build then requires a manual update.
 
 [Isolation](core/src/isolation.rs) writes and reads back `Versions\<upload ID>\ClientSettings\ClientAppSettings.json` inside the active owned root. [Launch](core/src/launch.rs) locks the executable for reading, verifies its publisher again and checks for other Players before spawning it with its own working directory and exactly `--app --deeplink roblox://placeId=4111023553`. There is no old-build selector or automatic gameplay input.
 

@@ -9,12 +9,14 @@ pub struct Preferences {
     theme:String,accent:String,intensity:u8,blur:u8,opaque:bool,motion:bool,performance:bool,
     pub auto_update:bool,pub tray:bool,close:bool,pub remember:bool,notifications:bool,
     pub startup:bool,pub record:bool,collapsed:bool,
-    #[serde(default)] pub deepbind:bool
+    #[serde(default)] pub deepbind:bool,
+    #[serde(default="yes")] pub dl_updates:bool
 }
+fn yes()->bool{true}
 impl Default for Preferences {
     fn default()->Self {Self{theme:"Dark".into(),accent:"#e0907a".into(),intensity:68,blur:16,
         opaque:false,motion:false,performance:false,auto_update:true,tray:false,close:false,
-        remember:true,notifications:true,startup:false,record:false,collapsed:false,deepbind:false}}
+        remember:true,notifications:true,startup:false,record:false,collapsed:false,deepbind:false,dl_updates:true}}
 }
 
 #[derive(Deserialize,Serialize,Clone,Default)]

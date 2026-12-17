@@ -49,7 +49,8 @@
    if(action==='quit'&&dirty){ask('Discard unsaved changes?',()=>void rpc('window','quit').catch(fail));return}
    void rpc('window',action).catch(fail)
  }
- async function command(method:string,payload:unknown=null){
+ async function command(method:string,payload:unknown=null):Promise<string|undefined>{
+   let done:string|undefined
    if(busy)return
    if(method==='launch'&&dirty){ask('Save before launching',()=>saveDraft(true));return}
    busy=true
@@ -59,12 +60,26 @@
     progress=undefined
     await refresh()
     if(result)tell(result)
+    done=result
     if(method==='launch'&&snap?.running){
      if(prefs?.close)win('quit')
      else if(prefs?.tray)win('tray')
     }
    }catch(e){progress=undefined;fail(e);await refresh().catch(()=>{})}
    finally{busy=false}
+   return done
+ }
+ /** Startup check for a newer DL release. Quiet unless an update exists. */
+ async function checkDL(){
+  try{
+   await rpc('appUpdate','Check')
+   const next=await rpc<Snapshot>('snapshot')
+   if(snap)snap.appUpdate=next.appUpdate
+   if(next.appUpdate)tell(`DL ${next.appUpdate} is available · Settings → General`)
+  }catch{/* Offline or GitHub unavailable: try again next start */}
+ }
+ async function updateDL(){
+  if((await command('appUpdate','Install'))?.includes('installer started'))win('quit')
  }
  async function start(){
   try{
@@ -72,6 +87,7 @@
    await subscribe(receive)
    await refresh(true)
    if(snap?.warning)tell(snap.warning,true)
+   if(prefs?.dlUpdates)void checkDL()
    if(await rpc<boolean>('direct'))await command('launch')
    else if(snap?.installed&&prefs?.autoUpdate&&!snap.running)await command('auto')
   }catch(e){failure=String(e)}
@@ -248,7 +264,7 @@
  {#if progress}
   <section class="task pane" role="status">
    <div class="flex items-center justify-between"><strong>{progress.phase}{progress.name?' · '+progress.name:''}</strong>
-   {#if ['Installing','Downloading','Verifying files','Updating dedicated client','Checking for updates'].includes(progress.phase)}{@render button('Cancel','X',()=>rpc('cancel').catch(fail))}{/if}</div>
+   {#if ['Installing','Downloading','Verifying files','Updating dedicated client','Checking for updates','Downloading DL update'].includes(progress.phase)}{@render button('Cancel','X',()=>rpc('cancel').catch(fail))}{/if}</div>
    {#if progress.total}
     <progress value={progress.done??0} max={progress.total}></progress>
     <div class="flex justify-between"><small>{bytes(progress.done??0)} / {bytes(progress.total)}</small>
@@ -373,6 +389,7 @@
       </div>
       <small class="credit">Art · SudoMesh · Official Deepwoken thumbnail</small>
      </section>
+     {#if snap.appUpdate}<button class="pane renderer" onclick={()=>{section='General';go(6)}}><Icon name="CloudDownload"/><div><strong>DL {snap.appUpdate} is available</strong><p>Open Settings → General to install it.</p></div><Icon name="ChevronRight" size={17}/></button>{/if}
      {@render task()}
      <section class="summary pane">
       <div class="summary-item"><span class="tile"><Icon name="Layers" size={21}/></span><div><small>Active profile</small>{@render profileSelector()}</div></div>
@@ -499,7 +516,9 @@
       {@render toggle('Open Deepbind with Deepwoken',snap.deepbind?'Start Deepbind after the dedicated Player launches. Skipped if it is already running.':'Find or choose the Deepbind program below first.',prefs.deepbind,v=>preference({deepbind:v}),!snap.deepbind)}
       <div class="setting stack"><strong>Deepbind program</strong><code>{snap.deepbind??'Not set'}</code>
        <div class="actions wrap">{@render button('Find Deepbind','Search',()=>command('companion','Detect'),busy)}{@render button('Choose file','FolderOpen',()=>command('companion','Choose'),busy)}{#if snap.deepbind}{@render button('Remove','X',()=>command('companion','Clear'),busy)}{/if}</div></div>
-      <div class="setting"><div><strong>DL updates</strong><p>{snap.appUpdates?'Check the project’s GitHub releases.':'This build has no published release feed.'}</p></div>{@render button('Check for updates','RefreshCw',()=>command('appUpdates'),!snap.appUpdates||busy)}</div>
+      <div class="setting stack"><strong>DL updates</strong><p>{snap.appUpdate?`DL ${snap.appUpdate} is available. You have ${snap.version}.`:`DL ${snap.version}. Checks the project’s GitHub releases.`} The installer is verified against the release checksums, then DL closes while it runs.</p>
+       <div class="actions wrap">{@render button('Check for updates','RefreshCw',()=>command('appUpdate','Check'),busy)}{#if snap.appUpdate}{@render button('Install DL '+snap.appUpdate,'Download',()=>ask('Update DL?',updateDL),busy||snap.running,'accent')}{/if}</div></div>
+      {@render toggle('Check for DL updates on startup','Ask GitHub for the latest DL release each time DL opens. Nothing is installed without your confirmation.',prefs.dlUpdates,v=>preference({dlUpdates:v}))}
      {:else if section==='Appearance'}
       <div class="setting"><strong>Theme</strong><Select label="Theme" value={prefs.theme} options={appearance} change={v=>preference({theme:v as Preferences['theme']})}/></div>
       <label class="setting"><strong>Accent color</strong><input type="color" value={prefs.accent} onchange={e=>preference({accent:e.currentTarget.value})}/></label>
@@ -558,6 +577,7 @@
     <p>Imported flags are added to the current draft. Existing values with the same name are replaced.</p>
    {:else if modal==='Configuration preview'}<pre>{JSON.stringify(draft,null,2)}</pre><p>ClientSettings / ClientAppSettings.json</p>
    {:else if modal==='Uninstall dedicated Player?'}<p>Remove the managed Player files under {snap?.path}. Your profiles and standard Roblox installation stay in place.</p>
+   {:else if modal==='Update DL?'}<p>DL downloads the {snap?.appUpdate} installer from GitHub, checks it against the published checksums, starts it and closes. Your profiles and settings stay in place.</p>
    {:else if modal==='Replace Custom?'}<p>Default is protected. Saving will replace your existing Custom overrides.</p>
    {:else if modal==='Save before launching'}<p>Save the current overrides and launch the dedicated Player.</p>
    {:else}<p>Confirm this change for DL. {modal==='Reset all overrides?'?'You can discard the changes before saving.':'This action cannot be undone.'}</p>{/if}

@@ -7,12 +7,12 @@ export type Profile = {name:string,flags:Flags}
 export type Library = {profiles:Profile[],active:string,default:string}
 export type Preferences = {
  theme:'Dark'|'Light'|'System', accent:string, intensity:number, blur:number,
- opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean,deepbind:boolean
+ opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean,deepbind:boolean,dlUpdates:boolean
 }
 export type Session = {time:number,pid:number,profile:string,api:string,version:string,duration:number,cpu:number|null,ram:number|null,flags:Flags,frames:number[],fps:number|null,low:number|null,lowPointOne:number|null}
 export type Snapshot={
  library:Library,settings:Preferences,builtins:Profile[],path:string,custom:boolean,version:string,installed:string|null,latest:string|null,standard:string|null,
- status:string,hardware:Record<string,string>,log:string[],sessions:Session[],blocked:string[],checked:number|null,running:boolean,warning:string|null,appUpdates:boolean,deepbind:string|null
+ status:string,hardware:Record<string,string>,log:string[],sessions:Session[],blocked:string[],checked:number|null,running:boolean,warning:string|null,appUpdates:boolean,deepbind:string|null,appUpdate:string|null
 }
 export type Progress={phase:string,done?:number,total?:number,name?:string,speed?:number,attempt?:number,ended?:boolean,auto?:boolean,error?:string|null}
 export async function subscribe(receive:(event:Progress)=>void){

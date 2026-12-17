@@ -23,6 +23,10 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
+## 0.1.3
+
+- **DL self-update.** `core/src/selfupdate.rs` reads `api.github.com/repos/omnizito/dl/releases/latest`, requires a final release with `DL_<version>_x64-setup.exe` and `SHA256SUMS.txt`, follows one redirect only to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`, checks size and SHA-256, saves to `%LOCALAPPDATA%\DeepwokenLauncher\Updates`, starts the installer and closes DL. The binaries are unsigned, so the checksum proves an intact download from the release, not the publisher. The startup check (`dlUpdates`, default on) is read-only and can run beside a Player operation. Parsing was checked against the real v0.1.1 release. The full download and install path was not run on Windows yet.
+
 ## Architecture
 
 - `src-tauri/src/main.rs` owns the Tauri 2 window, local-origin checks, tray and single-instance handling. `desktop/src/lib.rs` validates typed requests and persists state under `%LOCALAPPDATA%\DeepwokenLauncher`. `player.rs` serializes installation and launch work. `platform.rs` and `sessions.rs` handle Windows integration and optional diagnostics.

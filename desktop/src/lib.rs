@@ -7,7 +7,7 @@ mod companion;
 
 use anyhow::{Context,Result,bail,ensure};
 use config::{Config,Preferences};
-use dl_core::{VERSION,flags,install::{self,Installation},profiles::{self,Library,Profile},storage::{self,now,read,write},version::Version};
+use dl_core::{VERSION,flags,selfupdate::{self,Release},install::{self,Installation},profiles::{self,Library,Profile},storage::{self,now,read,write},version::Version};
 use serde::Deserialize;
 use serde_json::{Value,json};
 use sessions::Session;
@@ -25,8 +25,11 @@ pub enum Request {
     Window(WindowAction),Direct,Snapshot,Cancel,Check,Auto,Launch,Install,Verify,Repair,Uninstall,
     Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
     Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv,
-    ExportFlags(dl_core::flags::Flags),Companion(Companion)
+    ExportFlags(dl_core::flags::Flags),Companion(Companion),AppUpdate(AppUpdate)
 }
+
+#[derive(Deserialize)]
+pub enum AppUpdate { Check, Install }
 
 #[derive(Deserialize)]
 pub enum Companion { Detect, Choose, Clear }
@@ -42,6 +45,7 @@ struct State {
     log:Vec<String>,
     warning:Option<String>,
     failed:Option<&'static str>,
+    app_latest:Option<Release>,
     running:bool,
 }
 
@@ -82,7 +86,7 @@ impl Launcher {
             _=>{}
         }
         let log=load::<Vec<String>>(&home.join("Logs/activity.json")).unwrap_or_default();
-        let state=State {config,sessions,log,warning,hardware:platform::hardware(),latest:None,failed:None,running:false};
+        let state=State {config,sessions,log,warning,hardware:platform::hardware(),latest:None,failed:None,app_latest:None,running:false};
         Ok(Arc::new(Self{home,state:Mutex::new(state),operation:Mutex::new(()),cancel:AtomicBool::new(false)}))
     }
 
@@ -130,7 +134,8 @@ impl Launcher {
             "latest":state.latest.as_ref().map(|v|&v.version),"standard":platform::standard(),
             "status":state.failed.unwrap_or(status),"hardware":state.hardware,"log":state.log,
             "sessions":state.sessions,"blocked":c.blocked,"checked":c.checked,"running":state.running,
-            "warning":state.warning,"appUpdates":false,"deepbind":c.deepbind})
+            "warning":state.warning,"appUpdates":true,"deepbind":c.deepbind,
+            "appUpdate":state.app_latest.as_ref().filter(|r|selfupdate::newer(&r.version,VERSION)).map(|r|&r.version)})
     }
 
     fn configure(&self,change:impl FnOnce(&mut Config))->Result<Value>{
@@ -189,6 +194,20 @@ impl Launcher {
         Ok(json!("Frame times attached"))
     }
 
+    fn install_update(&self,emit:&Emit)->Result<Value>{
+        ensure!(!self.state().running,"Close the dedicated Player before updating DL");
+        dl_core::download::state(emit.as_ref(),"Checking for DL updates");
+        let release=selfupdate::latest()?;
+        self.state().app_latest=Some(release.clone());
+        ensure!(selfupdate::newer(&release.version,VERSION),"DL {VERSION} is already up to date");
+        let installer=selfupdate::download(&release,&self.home.join("Updates"),&self.cancel,|done,total|{
+            emit(json!({"phase":"Downloading DL update","done":done,"total":total}))
+        }).map_err(|e|if self.cancel.load(Ordering::Acquire){anyhow::anyhow!("DL update cancelled")}else{e})?;
+        platform::run(&installer)?;
+        self.record(&format!("Started the DL {} installer",release.version));
+        Ok(json!(format!("DL {} installer started. DL will close.",release.version)))
+    }
+
     pub fn request(self:&Arc<Self>,request:Request,emit:Emit)->Result<Value>{
         use Request::*;
         // Cancellation and read-only snapshots remain available during network and file work.
@@ -197,6 +216,14 @@ impl Launcher {
             Cancel=>{self.cancel();return Ok(Value::Null)},
             Window(_)|Direct=>bail!("Window command requires the native host"),
             Import(raw)=>return Ok(json!(profiles::import(&raw)?)),
+            // A read-only check that may run beside a Player operation.
+            AppUpdate(self::AppUpdate::Check)=>{
+                let release=selfupdate::latest()?;
+                let newer=selfupdate::newer(&release.version,VERSION);
+                let version=release.version.clone();
+                self.state().app_latest=Some(release);
+                return Ok(json!(if newer{format!("DL {version} is available")}else{format!("DL {VERSION} is up to date")}))
+            }
             _=>{}
         }
         let _operation=self.operation.try_lock().map_err(|_|anyhow::anyhow!("Wait for the current operation to finish"))?;
@@ -206,6 +233,7 @@ impl Launcher {
             Reset=>{self.configure(|c|c.settings=Preferences::default())?; Ok(json!("Settings restored"))}
             Library(next)=>self.configure(|c|c.library=next),
             Export(p)=>{p.validate()?;self.export("profile","json",&serde_json::to_vec_pretty(&p)?)}
+            AppUpdate(_)=>self.install_update(&emit),
             ExportFlags(f)=>{flags::validate(&f)?;self.export("fastflags","json",&serde_json::to_vec_pretty(&f)?)}
             Companion(action)=>{
                 let path=match action{

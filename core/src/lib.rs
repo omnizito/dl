@@ -10,6 +10,7 @@ pub mod install;
 pub mod isolation;
 pub mod launch;
 pub mod profiles;
+pub mod selfupdate;
 pub mod storage;
 pub mod version;
 #[cfg(test)]

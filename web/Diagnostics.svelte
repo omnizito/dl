@@ -3,7 +3,7 @@
  import Icon from './Icon.svelte'
  import Select from './Select.svelte'
  import Switch from './Switch.svelte'
- let {snap,command,preference,busy}:{snap:Snapshot,command:(m:string,p?:unknown)=>Promise<void>,preference:(patch:Partial<Preferences>)=>void,busy:boolean}=$props()
+ let {snap,command,preference,busy}:{snap:Snapshot,command:(m:string,p?:unknown)=>Promise<unknown>,preference:(patch:Partial<Preferences>)=>void,busy:boolean}=$props()
  let a=$state(0),b=$state(1)
  let labels=$derived(snap.sessions.map((s,i)=>'#'+(snap.sessions.length-i)+' · '+s.profile+' · '+new Date(s.time).toLocaleString('en-GB')))
  let requested=$derived(api(snap.library.profiles.find(p=>p.name===snap.library.active)?.flags??{}))
