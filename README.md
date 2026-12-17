@@ -36,7 +36,7 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 - **DL updates itself.** On startup DL checks the latest GitHub release. In **Settings → General**, **Install** downloads the update and checks it against the release's `SHA256SUMS.txt`. The installed version runs the new installer. The portable `DL.exe` replaces itself in its folder and restarts. You can turn the startup check off.
 - **Launch with another profile** from the menu under **Launch Deepwoken**, without changing the active profile.
 - **Other programs** such as Discord or OBS can open with Deepwoken. Add up to 8 in **Settings → General**.
-- **Deepbind** can open alongside Deepwoken. Set it up in **Settings → General**.
+- **Deepbind** can open alongside Deepwoken. Set it up in **Settings → General**. (https://github.com/wodasher/deepbind)
 - **Clean cache** in **Settings → Roblox installation** shows how much space DL's own downloads and older Player builds use, then deletes them. The current build and the standard Roblox folders are kept.
 - **Back up DL settings** in **Settings → Advanced**. Export profiles, preferences, Deepbind and other programs to one file and import it on another PC. DL saves your current settings in Exports before an import.
 - **What's new** shows the release notes for each version, and opens once after DL updates.
