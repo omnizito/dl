@@ -54,11 +54,11 @@ The final `-- --locked` forwards the lockfile requirement to Cargo. Tauri also r
 
 Tauri copies `LICENSE` and `THIRD_PARTY_NOTICES.md` alongside the installed app. The checked-in notices allow the first build to run before Tauri populates its NSIS cache. The generator uses the locked Windows Cargo metadata, installed frontend packages, Inter license, the vendored webview2-rs license and Tauri’s local NSIS 3.13 and nsis_tauri_utils 0.6.1 notices. After a dependency change, review the list and upstream licenses, run `node scripts/notices.mjs`, inspect the result and rebuild the installer. If Tauri changes its cached tools, review their new versions before changing the generator.
 
-Run the [installer and live checks](TESTING.md) separately. For a verified v0.1.5 build, stage only the two unsigned binaries and their notices. The commands below replace those generated files and the checksum list without clearing the folder.
+Run the [installer and live checks](TESTING.md) separately. For a verified v0.1.6 build, stage only the two unsigned binaries and their notices. The commands below replace those generated files and the checksum list without clearing the folder.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$setup = 'DL_0.1.5_x64-setup.exe'
+$setup = 'DL_0.1.6_x64-setup.exe'
 $files = @('target\release\DL.exe',"target\release\bundle\nsis\$setup",'LICENSE','THIRD_PARTY_NOTICES.md')
 New-Item -ItemType Directory -Path 'release' -Force | Out-Null
 $sums = foreach ($source in $files) {

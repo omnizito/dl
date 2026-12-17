@@ -23,7 +23,7 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
-## Unreleased
+## 0.1.6
 
 - **Clean cache.** `Cache(Measure|Clear)`. `Installation::leftovers` lists `.staging`, `.previous` and complete `Versions/version-<16 hex>` folders other than the current build, and nothing while `transaction.json` waits for recovery. `desktop/src/cache.rs` adds `Packages/<32 hex>[.part]` and `Updates/DL_<semver>_x64-setup.exe[.part]` from DL's home. `storage::size` never follows reparse points. Measure is read-only and runs outside the operation lock. Clear needs the Player closed. The standard `%LOCALAPPDATA%\Roblox` is never read or changed.
 - **Settings backup.** `Backup(Export|Import)`. `config::Backup` (`format: "dl-settings-1"`) holds the library, preferences, Deepbind and programs, not the Player location or allowlist records. Import uses the native dialog only, keeps the local `seen` value, drops program paths that fail `accepted`/`accepted_program` on this PC, writes the current settings to Exports first and validates the whole config before saving.
