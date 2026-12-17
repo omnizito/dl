@@ -1,13 +1,13 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {rpc,subscribe,api,active,allowlisted,bytes,choice,count,desc,equal,groups,lines,parseFlags,readShareCode,shareCode,registry,renderers,selectRenderer,update,problem as flagProblem,type Group,type Snapshot,type Library,type Profile,type Flags,type Progress,type Preferences} from './model'
+ import {rpc,subscribe,api,active,allowlisted,bytes,choice,count,desc,equal,groups,lines,notes,parseFlags,readShareCode,shareCode,registry,renderers,selectRenderer,update,problem as flagProblem,type Group,type Snapshot,type Library,type Profile,type Flags,type Progress,type Preferences} from './model'
  import Icon from './Icon.svelte'
  import Select from './Select.svelte'
  import Switch from './Switch.svelte'
  import Diagnostics from './Diagnostics.svelte'
- const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings']
- const icons=['House','Flag','Monitor','Gauge','Layers','Activity','Settings']
- const sub=['','Review allowlisted settings, edit raw FastFlags and preview the exact JSON.','Choose a renderer preference and adjust image quality.','Tune visual workload while preserving gameplay cues.','Choose what DL applies to the dedicated Player.','Inspect this PC and compare recorded sessions.','Make DL work the way you play.']
+ const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings',"What's new"]
+ const icons=['House','Flag','Monitor','Gauge','Layers','Activity','Settings','Sparkles']
+ const sub=['','Review allowlisted settings, edit raw FastFlags and preview the exact JSON.','Choose a renderer preference and adjust image quality.','Tune visual workload while preserving gameplay cues.','Choose what DL applies to the dedicated Player.','Inspect this PC and compare recorded sessions.','Make DL work the way you play.','Changes in each DL release.']
  const categories=[...new Set(groups.filter(g=>!g.risk).map(g=>g.category))]
  const riskGroups=groups.filter(g=>g.risk)
  const flagTabs=['Reviewed','Use at your own risk','Editor']
@@ -24,7 +24,7 @@
  const appearance=['Dark','Light','System']
  const optimization:Record<string,string>={texture:'Reduce texture workload',msaa:'Reduce edge sampling',dpi:'Render at native resolution',fullscreen:'Alternate fullscreen behavior'}
  let page=$state(0),snap=$state<Snapshot>(),failure=$state(''),message=$state(''),problem=$state(false),busy=$state(false),progress=$state<Progress>(),hidden=$state(false)
- let q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
+ let cache=$state<{bytes:number,items:number}>(),q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
  let draft=$state<Flags>({}),modal=$state(''),input=$state(''),dialog:HTMLDialogElement,upload:HTMLInputElement,flagUpload:HTMLInputElement,main:HTMLElement,after:()=>void=()=>{}
  let right=$derived(snap?.library.profiles.find(p=>p.name===compare)?.flags??{})
  let original=$derived(snap?.library.profiles.find(p=>p.name===snap?.library.active))
@@ -88,7 +88,9 @@
    await refresh(true)
    if(snap?.warning)tell(snap.warning,true)
    if(prefs?.dlUpdates)void checkDL()
-   if(await rpc<boolean>('direct'))await command('launch')
+   const direct=await rpc<boolean>('direct')
+   if(!direct)welcome()
+   if(direct)await command('launch')
    else if(snap?.installed&&prefs?.autoUpdate&&!snap.running)await command('auto')
   }catch(e){failure=String(e)}
  }
@@ -140,7 +142,18 @@
   if(!allowlisted.has(name)){tell(name+' is not on the Roblox allowlist. Roblox ignores it, so DL does not write it.',true);return}
   mergeFlags(JSON.stringify({[name]:input2}))
  }
- function go(n:number){page=n;main?.scrollTo({top:0});if(n===5)refresh().catch(fail)}
+ function go(n:number){page=n;main?.scrollTo({top:0});if(n===5)refresh().catch(fail);if(n===6&&section==='Roblox installation')void measure()}
+ function openSection(t:string){section=t;if(t==='Roblox installation')void measure()}
+ async function measure(){try{cache=await rpc('cache','Measure')}catch{cache=undefined}}
+ async function cleanCache(){await command('cache','Clear');await measure()}
+ async function importSettings(){if(await command('backup','Import'))await refresh(true)}
+ /** After an update, open What's new once for the running version. */
+ function welcome(){
+  if(!snap||!prefs||prefs.seen===snap.version)return
+  const first=prefs.seen===''
+  preference({seen:snap.version})
+  if(!first&&notes.some(n=>n.version===snap!.version))go(7)
+ }
  function ask(kind:string,fn:()=>void,value=''){
   input=value;modal=kind;after=fn
   void tick().then(()=>{dialog?.showModal();dialog?.querySelector('input')?.select()})
@@ -222,7 +235,7 @@
  function key(e:KeyboardEvent){
    if(dialog?.open)return
    if(e.ctrlKey&&e.key==='s'&&dirty){e.preventDefault();saveDraft()}
-   if(e.altKey&&/^[1-7]$/.test(e.key)){e.preventDefault();go(+e.key-1)}
+   if(e.altKey&&/^[1-8]$/.test(e.key)){e.preventDefault();go(+e.key-1)}
  }
  const general=[
   ['startup','Launch on Windows startup','Open DL when you sign in to Windows.'],
@@ -506,10 +519,19 @@
        <div class="diff"><code>{k}</code><span>{draft[k]??'Default'}</span><span>{right[k]??'Default'}</span></div>
       {:else}<p>These configurations are identical.</p>{/each}
      </section>
+    {:else if page===7}
+     {#each notes as note,i}
+      <section class="pane notes">
+       <div class="noteshead"><h2>DL {note.version}</h2>{#if note.version===snap.version}<span class="tag">Installed</span>{:else if i===0}<span class="tag">Latest</span>{/if}</div>
+       {#each note.blocks as block}
+        <svelte:element this={block.kind==='heading'?'h3':block.kind==='item'?'li':'p'}>{#each block.parts as part}{#if part.code}<code>{part.text}</code>{:else if part.strong}<b>{part.text}</b>{:else}{part.text}{/if}{/each}</svelte:element>
+       {/each}
+      </section>
+     {:else}<p class="note">No release notes in this build.</p>{/each}
     {:else if page===5}
      <Diagnostics {snap} {command} {preference} {busy}/>
-    {:else}
-     <div class="tabs">{#each tabs as t}<button class:chosen={section===t} onclick={()=>section=t}>{t}</button>{/each}</div>
+    {:else if page===6}
+     <div class="tabs">{#each tabs as t}<button class:chosen={section===t} onclick={()=>openSection(t)}>{t}</button>{/each}</div>
      {@render task()}
      <section class="pane settings">
      {#if section==='General'}
@@ -544,12 +566,14 @@
       {@render button('Verify files','ShieldCheck',()=>command('verify'),busy||!snap.installed)}
       {@render button('Repair','RotateCcw',()=>command('repair'),busy||snap.running)}
       {@render button('Uninstall','Trash2',()=>ask('Uninstall dedicated Player?',()=>command('uninstall')),busy||snap.running||snap.status==='Not installed','danger')}</div></div>
+      <div class="setting"><div><strong>Clean cache</strong><p>{cache?cache.items?`${bytes(cache.bytes)} in ${cache.items} item${cache.items===1?'':'s'}: downloaded Player packages, DL installers and older or unfinished Player builds.`:'Nothing to clean.':'Downloaded Player packages, DL installers and older or unfinished Player builds.'} The current build, your profiles and the standard Roblox folders are kept.</p></div>{@render button('Clean cache','Eraser',()=>ask('Clean cache?',cleanCache),busy||snap.running||!cache?.items)}</div>
       <p>DL keeps separate binaries and local overrides. Roblox may share sign-in, caches and in-game settings across installations.</p>
      {:else}
       <div class="setting"><div><strong>FastFlag compatibility</strong><p>Only removes support when an identifier disappears from the official list.</p></div>{@render button('Recheck','RefreshCw',()=>command('recheck'),busy)}</div>
       {#each ['Configuration','Installation','Logs','Exports'] as location}
        <div class="setting"><strong>{location} folder</strong>{@render button('Open','FolderOpen',()=>command('open',location),busy||location==='Installation'&&!snap.installed)}</div>
       {/each}
+      <div class="setting"><div><strong>DL settings backup</strong><p>Profiles, preferences, Deepbind and other programs in one file, for another PC or a reinstall. The Player location stays with each PC.</p></div><div class="actions">{@render button('Export','Upload',()=>command('backup','Export'),busy)}{@render button('Import','Download',()=>ask('Import DL settings?',importSettings),busy||dirty)}</div></div>
       <div class="setting"><strong>Deepwoken desktop shortcut</strong>{@render button('Create shortcut','ArrowUpRight',()=>command('shortcut'),busy)}</div>
       <div class="setting"><div><strong>Reset DL settings</strong><p>Keep profiles, installation and benchmarks.</p></div>{@render button('Reset settings','RotateCcw',()=>ask('Reset DL settings?',()=>command('reset')),busy,'danger')}</div>
      {/if}
@@ -584,6 +608,8 @@
    {:else if modal==='Configuration preview'}<pre>{JSON.stringify(draft,null,2)}</pre><p>ClientSettings / ClientAppSettings.json</p>
    {:else if modal==='Uninstall dedicated Player?'}<p>Remove the managed Player files under {snap?.path}. Your profiles and standard Roblox installation stay in place.</p>
    {:else if modal==='Update DL?'}<p>DL downloads version {snap?.appUpdate} from GitHub and checks it against the published checksums. The installed version then starts the installer and closes. The portable DL.exe replaces itself, keeps the previous copy as DL.exe.old until the next start, and restarts. Your profiles and settings stay in place.</p>
+   {:else if modal==='Clean cache?'}<p>Delete {cache?bytes(cache.bytes):'the'} cached files DL downloaded or left behind. The installed Player keeps working. A later repair or update downloads packages again.</p>
+   {:else if modal==='Import DL settings?'}<p>Choose a DL settings file. It replaces your profiles, preferences and companion programs. DL saves your current settings in Exports first. Programs not found on this PC are skipped.</p>
    {:else if modal==='Replace Custom?'}<p>Default is protected. Saving will replace your existing Custom overrides.</p>
    {:else if modal==='Save before launching'}<p>Save the current overrides and launch the dedicated Player.</p>
    {:else}<p>Confirm this change for DL. {modal==='Reset all overrides?'?'You can discard the changes before saving.':'This action cannot be undone.'}</p>{/if}

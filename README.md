@@ -37,6 +37,9 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 - **Launch with another profile** from the menu under **Launch Deepwoken**, without changing the active profile.
 - **Other programs** such as Discord or OBS can open with Deepwoken. Add up to 8 in **Settings → General**.
 - **Deepbind** can open alongside Deepwoken. Set it up in **Settings → General**.
+- **Clean cache** in **Settings → Roblox installation** shows how much space DL's own downloads and older Player builds use, then deletes them. The current build and the standard Roblox folders are kept.
+- **Back up DL settings** in **Settings → Advanced**. Export profiles, preferences, Deepbind and other programs to one file and import it on another PC. DL saves your current settings in Exports before an import.
+- **What's new** shows the release notes for each version, and opens once after DL updates.
 - **Renderer preferences** for DirectX 11, Vulkan, and OpenGL, alongside Automatic. Roblox can choose to fall back. DL displays the requested renderer in the interface.
 - **Installation management** with update checks, cancellation, file verification, repair, and removal of the dedicated Player.
 - **Local diagnostics** with optional session duration, Player CPU, and peak RAM. Attach a matching PresentMon CSV for frame statistics.

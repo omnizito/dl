@@ -7,7 +7,7 @@ export type Profile = {name:string,flags:Flags}
 export type Library = {profiles:Profile[],active:string,default:string}
 export type Preferences = {
  theme:'Dark'|'Light'|'System', accent:string, intensity:number, blur:number,
- opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean,deepbind:boolean,dlUpdates:boolean
+ opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean,deepbind:boolean,dlUpdates:boolean,seen:string
 }
 export type Session = {time:number,pid:number,profile:string,api:string,version:string,duration:number,cpu:number|null,ram:number|null,flags:Flags,frames:number[],fps:number|null,low:number|null,lowPointOne:number|null}
 export type Snapshot={
@@ -133,3 +133,27 @@ export function readShareCode(code:string):string{
  if(typeof n!=='string'||!f||typeof f!=='object'||Array.isArray(f))throw Error('This profile code is damaged or incomplete')
  return JSON.stringify({name:n,flags:f})
 }
+
+/** Release notes embedded by scripts/build.mjs, newest first. */
+declare const __NOTES__:{version:string,text:string}[]
+export type Inline={text:string,strong?:boolean,code?:boolean}
+export type Block={kind:'heading'|'item'|'paragraph',parts:Inline[]}
+export type Note={version:string,blocks:Block[]}
+function inline(text:string):Inline[]{
+ // Links keep only their text: the page never opens URLs.
+ text=text.replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
+ return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map(t=>
+  t.startsWith('**')&&t.endsWith('**')&&t.length>4?{text:t.slice(2,-2),strong:true}:t.startsWith('`')&&t.endsWith('`')&&t.length>2?{text:t.slice(1,-1),code:true}:{text:t})
+}
+export function readNotes(text:string):Block[]{
+ const blocks:Block[]=[]
+ for(const raw of text.split(/\n\s*\n/).flatMap(p=>/^\s*- /m.test(p)?p.split(/\n(?=- )/):[p])){
+  const line=raw.replace(/\s*\n\s*/g,' ').trim()
+  if(!line||line.startsWith('|'))continue
+  if(line.startsWith('#'))blocks.push({kind:'heading',parts:inline(line.replace(/^#+\s*/,''))})
+  else if(line.startsWith('- '))blocks.push({kind:'item',parts:inline(line.slice(2))})
+  else blocks.push({kind:'paragraph',parts:inline(line)})
+ }
+ return blocks
+}
+export const notes:Note[]=(typeof __NOTES__==='undefined'?[]:__NOTES__).map(n=>({version:n.version,blocks:readNotes(n.text)}))

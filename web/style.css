@@ -215,3 +215,11 @@ dialog textarea{resize:vertical;min-height:150px}
 .launch-with{margin-top:10px}.launch-with .select{min-height:30px;font-size:12px;background:#0c0f1366;border-color:#ffffff26;color:#eef0f2}
 .program{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:8px 0;border-top:1px solid var(--stroke)}
 .program code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notes{display:grid;gap:.55rem;margin-bottom:1rem}
+.noteshead{display:flex;align-items:center;gap:.7rem}
+.noteshead h2{margin:0;font-size:1.15rem;font-family:inherit;font-weight:650}
+.notes h3{margin:.6rem 0 0;font-size:.95rem}
+.notes p,.notes li{margin:0;line-height:1.55;color:var(--muted,inherit)}
+.notes li{margin-left:1.1rem;list-style:disc}
+.notes code{display:inline;font-size:.85em;padding:0 .25em;white-space:nowrap}
+.settings .btn{white-space:nowrap;flex-shrink:0}

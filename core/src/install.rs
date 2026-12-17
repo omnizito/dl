@@ -101,6 +101,28 @@ impl Installation {
         ensure!(actual==receipt.files,"Files changed or are missing. Repair the dedicated Player.");
         integrity::publisher(&path.join(PLAYER))
     }
+    /// Folders that a launch never reads: an abandoned staging tree, a leftover swap folder
+    /// and complete older builds. Empty while a replacement journal awaits recovery.
+    pub fn leftovers(&self)->Result<Vec<PathBuf>>{
+        if !self.root.try_exists()? {return Ok(vec![])}
+        self.owned()?;
+        if self.root.join("transaction.json").try_exists()? {return Ok(vec![])}
+        let current=self.current()?.map(|v|v.id);
+        let mut out=vec![];
+        for n in [".staging",".previous"]{let p=self.root.join(n);safe(&p)?;if p.is_dir(){out.push(p)}}
+        let versions=self.root.join("Versions");
+        if versions.is_dir(){
+            for entry in versions.read_dir()?{
+                let path=entry?.path();
+                let Some(name)=path.file_name().and_then(|n|n.to_str()) else {continue};
+                let hex=name.strip_prefix("version-").unwrap_or("");
+                if current.as_deref()==Some(name) || hex.len()!=16 || !hex.bytes().all(|c|c.is_ascii_hexdigit()) {continue}
+                safe(&path)?;
+                if fs::symlink_metadata(&path)?.is_dir(){out.push(path)}
+            }
+        }
+        Ok(out)
+    }
     pub fn remove(&self)->Result<()>{
         self.owned()?;
         // Never delete a parent selected by a user, an unmarked root or an unrelated sibling.

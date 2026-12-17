@@ -75,3 +75,27 @@ fn blocked_overrides_cannot_reach_the_installer()->Result<()>{
     assert!(!tmp.path().join("Roblox").exists());
     Ok(())
 }
+
+#[test]
+fn settings_backup_round_trip_drops_missing_programs()->Result<()>{
+    let dir=tempfile::tempdir()?;
+    let program=dir.path().join("Helper.exe");
+    std::fs::write(&program,"")?;
+    let mut source=Config::default();
+    source.settings.seen="0.1.0".into();
+    source.settings.tray=true;
+    source.programs=vec![config::Program{path:program.clone(),enabled:true},config::Program{path:dir.path().join("Gone.exe"),enabled:true}];
+    let text=serde_json::to_vec(&config::Backup::of(&source))?;
+    let mut target=Config::default();
+    target.settings.seen="0.1.6".into();
+    let dropped=serde_json::from_slice::<config::Backup>(&text)?.apply(&mut target)?;
+    assert_eq!(dropped,1);
+    assert_eq!(target.programs.len(),1);
+    assert_eq!(target.programs[0].path,program);
+    assert!(target.settings.tray);
+    assert_eq!(target.settings.seen,"0.1.6");
+    let mut wrong:Value=serde_json::from_slice(&text)?;
+    wrong["format"]=json!("other");
+    assert!(serde_json::from_value::<config::Backup>(wrong)?.apply(&mut Config::default()).is_err());
+    Ok(())
+}

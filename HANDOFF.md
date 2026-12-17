@@ -23,6 +23,13 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
+## Unreleased
+
+- **Clean cache.** `Cache(Measure|Clear)`. `Installation::leftovers` lists `.staging`, `.previous` and complete `Versions/version-<16 hex>` folders other than the current build, and nothing while `transaction.json` waits for recovery. `desktop/src/cache.rs` adds `Packages/<32 hex>[.part]` and `Updates/DL_<semver>_x64-setup.exe[.part]` from DL's home. `storage::size` never follows reparse points. Measure is read-only and runs outside the operation lock. Clear needs the Player closed. The standard `%LOCALAPPDATA%\Roblox` is never read or changed.
+- **Settings backup.** `Backup(Export|Import)`. `config::Backup` (`format: "dl-settings-1"`) holds the library, preferences, Deepbind and programs, not the Player location or allowlist records. Import uses the native dialog only, keeps the local `seen` value, drops program paths that fail `accepted`/`accepted_program` on this PC, writes the current settings to Exports first and validates the whole config before saving.
+- **What's new.** `scripts/build.mjs` embeds `.github/release-notes/v*.md` (without the Files table) as `__NOTES__`. `readNotes` in `web/model.ts` renders headings, bullets, bold and code without HTML, and link targets are dropped. `Preferences.seen` records the last version shown. The page opens once after an update, not on a first run or a `--launch` start.
+- Checked on Linux: `npm run check`, `npm run build`, `cargo check --workspace --locked --tests --target x86_64-pc-windows-msvc` and a mocked-bridge render at 1280×800 and 760×530. The new Rust tests and the packaged UI steps run on Windows.
+
 ## 0.1.5
 
 - **Portable self-update.** Without `uninstall.exe` beside the executable, DL downloads `DL.exe` from the release next to itself as `.DL-<version>-update.exe`, checks size and SHA-256, renames the running file to `<name>.old`, moves the new file into place (rolling back if that fails), and starts it with `--updated <pid>`. `dl_desktop::finish_update` makes the new copy wait up to 30 s for that process before the single-instance check, then deletes the `.old` file. A folder DL cannot write to gives a clear error. Checked only by compiling and the temp-directory rename test, not yet on a real Windows update.

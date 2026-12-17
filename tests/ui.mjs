@@ -75,6 +75,10 @@ try{
  await assert.rejects(rpc('launchAs','No such profile'),/existing launch profile/)
  await assert.rejects(rpc('program',{remove:0}),/no longer in the list/)
  await assert.rejects(rpc('program',{path:'C:/Windows/notepad.exe'}))
+ await assert.rejects(rpc('backup',{import:'C:/Windows/win.ini'}))
+ await assert.rejects(rpc('cache',{clear:'C:/'}))
+ assert.deepEqual(await rpc('cache','Measure'),{bytes:0,items:0})
+ await retry(async()=>(await snapshot()).settings.seen===first.version)
  assert.deepEqual(first.programs,[])
  await page.screenshot({path:'verification/home.png'})
  console.log('Native startup, local IPC and rejected payloads passed at',await page.evaluate(()=>[innerWidth,innerHeight]))
@@ -211,6 +215,7 @@ try{
  await page.screenshot({path:'verification/appearance.png'})
  await button('Roblox installation').click()
  await button('Install Player').waitFor()
+ await page.getByText('Nothing to clean.',{exact:false}).waitFor()
  if(process.env.DL_LIVE_TEST==='1'){
   await button('Check for updates').click()
   await retry(async()=> (await snapshot()).latest,30000)
@@ -232,7 +237,7 @@ try{
  await button('Confirm').click()
  await retry(async()=> (await snapshot()).settings.theme==='Dark')
  const cdp=await page.context().newCDPSession(page)
- const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings']
+ const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings',"What's new"]
  const overflow=[]
  for(const [width,height,deviceScaleFactor] of [[1080,730,1],[864,584,1.25],[760,530,1.5]]){
   await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false})

@@ -52,6 +52,12 @@ pub fn strict_child(path:&Path,base:&Path)->bool{
     let key=|p:&Path|p.to_string_lossy().trim_start_matches(r"\\?\").replace('/',"\\").trim_end_matches('\\').to_lowercase();
     let (a,b)=(key(path),key(base));a==b||a.starts_with(&(b+"\\"))
 }
+/// Bytes under a path without following links or junctions.
+pub fn size(p:&Path)->u64{
+    let Ok(m)=fs::symlink_metadata(p) else {return 0};
+    if m.file_attributes()&FILE_ATTRIBUTE_REPARSE_POINT!=0 {return 0}
+    if m.is_dir(){p.read_dir().map(|d|d.flatten().map(|e|size(&e.path())).sum()).unwrap_or(0)}else{m.len()}
+}
 pub fn clear_tree(p:&Path)->Result<()>{
     safe(p)?;
     if p.try_exists()?{fs::remove_dir_all(p)?;}

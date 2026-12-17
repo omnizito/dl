@@ -6,8 +6,17 @@ import {fileURLToPath} from 'node:url'
 const require=createRequire(import.meta.url)
 const svelte=require('svelte/compiler'),tailwind=require('tailwindcss')
 const candidates=new Set()
+// Release notes for the What's new page, newest first, without the file table.
+const notes=[]
+for(const file of await fs.readdir('.github/release-notes')){
+ const m=/^v(\d+)\.(\d+)\.(\d+)\.md$/.exec(file)
+ if(!m)continue
+ const text=(await fs.readFile('.github/release-notes/'+file,'utf8')).replace(/\r/g,'').split('\n## Files')[0].trim()
+ notes.push({version:m.slice(1).join('.'),key:m.slice(1).map(Number),text})
+}
+notes.sort((a,b)=>b.key[0]-a.key[0]||b.key[1]-a.key[1]||b.key[2]-a.key[2])
 const app=await esbuild.build({
- entryPoints:['./web/main.ts'],format:'iife',minify:true,write:false,bundle:true,target:'chrome110',conditions:['browser','production'],legalComments:'none',
+ entryPoints:['./web/main.ts'],define:{__NOTES__:JSON.stringify(notes.map(({version,text})=>({version,text})))},format:'iife',minify:true,write:false,bundle:true,target:'chrome110',conditions:['browser','production'],legalComments:'none',
  plugins:[{name:'svelte5',setup(build){
  // Confine module lookup to the project without crawling parent directories.
  build.onResolve({filter:/.*/},({path:id,importer})=>{

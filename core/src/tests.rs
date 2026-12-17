@@ -112,6 +112,30 @@ fn recover_on_both_sides_of_directory_swap() -> Result<()> {
 }
 
 #[test]
+fn leftovers_skip_the_current_build_and_unrelated_names() -> Result<()> {
+    let tmp=tempfile::tempdir()?;
+    let dl=Installation::location(tmp.path(),None)?;
+    assert!(dl.leftovers()?.is_empty());
+    let (old,v)=(build(1),build(2));
+    stage(&dl,&old,"old")?;
+    dl.commit(&old)?;
+    stage(&dl,&v,"new")?;
+    dl.commit(&v)?;
+    // commit removes the prior build; recreate one as if an earlier cleanup failed.
+    fs::create_dir_all(dl.dir(&old)?)?;
+    fs::write(dl.dir(&old)?.join(PLAYER),"old")?;
+    fs::create_dir_all(dl.path().join("Versions/keep-me"))?;
+    fs::create_dir_all(dl.path().join(".staging"))?;
+    let mut found=dl.leftovers()?;found.sort();
+    let mut expected=vec![dl.path().join(".staging"),dl.dir(&old)?];expected.sort();
+    assert_eq!(found,expected);
+    assert_eq!(storage::size(&dl.dir(&old)?),3);
+    write(&dl.path().join("transaction.json"),&v)?;
+    assert!(dl.leftovers()?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn update_isolation_cancellation_and_removal() -> Result<()> {
     let tmp=tempfile::tempdir()?;
     let standard=tmp.path().join("Roblox");

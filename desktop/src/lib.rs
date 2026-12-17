@@ -26,8 +26,14 @@ pub enum Request {
     Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
     Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv,
     ExportFlags(dl_core::flags::Flags),Companion(Companion),AppUpdate(AppUpdate),
-    LaunchAs(String),Program(ProgramAction)
+    LaunchAs(String),Program(ProgramAction),Cache(CacheAction),Backup(BackupAction)
 }
+
+#[derive(Deserialize)]
+pub enum CacheAction { Measure, Clear }
+
+#[derive(Deserialize)]
+pub enum BackupAction { Export, Import }
 
 #[derive(Deserialize)]
 #[serde(rename_all="camelCase")]
@@ -186,6 +192,18 @@ impl Launcher {
         Ok(json!(format!("Saved {name} in Exports")))
     }
 
+    fn import_backup(&self)->Result<Value>{
+        let Some(file)=rfd::FileDialog::new().set_title("Choose a DL settings file").add_filter("DL settings",&["json"]).pick_file() else{return Ok(Value::Null)};
+        let backup:config::Backup=serde_json::from_slice(&storage::limited(&file,1024*1024)?).context("This is not a DL settings file")?;
+        let mut next=self.state().config.clone();
+        let dropped=backup.apply(&mut next)?;
+        // Keep the settings being replaced, so an import can be undone.
+        self.export("dl-settings-before-import","json",&serde_json::to_vec_pretty(&config::Backup::of(&self.state().config))?)?;
+        self.configure(|c|*c=next)?;
+        self.record("Imported DL settings");
+        Ok(json!(if dropped==0{"Imported DL settings · previous settings saved in Exports".to_string()}else{format!("Imported DL settings · {dropped} program path{} not found on this PC were skipped",if dropped==1{""}else{"s"})}))
+    }
+
     fn attach(&self,time:u64)->Result<Value>{
         let Some(file)=rfd::FileDialog::new().set_title("Choose a PresentMon capture").add_filter("Frame times",&["csv"]).pick_file() else{return Ok(Value::Null)};
         ensure!(file.extension().is_some_and(|e|e.eq_ignore_ascii_case("csv")),"Select a CSV file");
@@ -235,6 +253,7 @@ impl Launcher {
             Cancel=>{self.cancel();return Ok(Value::Null)},
             Window(_)|Direct=>bail!("Window command requires the native host"),
             Import(raw)=>return Ok(json!(profiles::import(&raw)?)),
+            Cache(CacheAction::Measure)=>return self.cache_size(),
             // A read-only check that may run beside a Player operation.
             AppUpdate(self::AppUpdate::Check)=>{
                 let release=selfupdate::latest()?;
@@ -253,6 +272,9 @@ impl Launcher {
             Library(next)=>self.configure(|c|c.library=next),
             Export(p)=>{p.validate()?;self.export("profile","json",&serde_json::to_vec_pretty(&p)?)}
             AppUpdate(_)=>self.install_update(&emit),
+            Cache(_)=>self.clear_cache(),
+            Backup(BackupAction::Export)=>{let b=config::Backup::of(&self.state().config);self.export("dl-settings","json",&serde_json::to_vec_pretty(&b)?)}
+            Backup(BackupAction::Import)=>self.import_backup(),
             Program(action)=>{
                 let added=match action{ProgramAction::Add=>match companion::choose_program()?{Some(p)=>Some(p),None=>return Ok(Value::Null)},_=>None};
                 let mut message=String::new();
@@ -346,5 +368,6 @@ fn update_restart_argument_is_exact(){
     assert_eq!(a(&["DL.exe","--launch"]),None);
 }
 
+mod cache;
 #[cfg(test)]
 mod tests;
