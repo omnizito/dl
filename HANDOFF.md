@@ -23,7 +23,7 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
-## Unreleased
+## 0.1.5
 
 - **Portable self-update.** Without `uninstall.exe` beside the executable, DL downloads `DL.exe` from the release next to itself as `.DL-<version>-update.exe`, checks size and SHA-256, renames the running file to `<name>.old`, moves the new file into place (rolling back if that fails), and starts it with `--updated <pid>`. `dl_desktop::finish_update` makes the new copy wait up to 30 s for that process before the single-instance check, then deletes the `.old` file. A folder DL cannot write to gives a clear error. Checked only by compiling and the temp-directory rename test, not yet on a real Windows update.
 
