@@ -23,7 +23,7 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
-## Unreleased
+## 0.1.7
 
 - **Modules page and Deepwoken Wiki.** Off by default (`Preferences.wiki`, `wikiKey`). `core/src/wiki.rs` calls the MediaWiki API on the fixed host `deepwoken.fandom.com`. `Wiki(Search|Page|Open)` accepts only a term or a title, needs the module on and runs outside the operation lock. `web/wiki.ts` turns the returned HTML into text blocks through an inert `DOMParser` document. No remote HTML, script, image or style is inserted, and the CSP is unchanged. Text is credited as CC BY-SA.
 - **Wiki key.** `desktop/src/hotkey.rs` registers one key from a fixed list with `RegisterHotKey` (no keyboard hook) and only while the module is on. `configure` rolls back if the key is taken. `toggle_wiki` in `src-tauri/src/main.rs` shows DL on the wiki, or minimizes it when it already has focus.
