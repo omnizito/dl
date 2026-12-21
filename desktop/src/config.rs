@@ -12,13 +12,20 @@ pub struct Preferences {
     #[serde(default)] pub deepbind:bool,
     #[serde(default="yes")] pub dl_updates:bool,
     /// Last DL version whose What's new page was shown.
-    #[serde(default)] pub seen:String
+    #[serde(default)] pub seen:String,
+    /// Deepwoken Wiki module and its system-wide key.
+    #[serde(default)] pub wiki:bool,
+    #[serde(default="wiki_key")] pub wiki_key:String
 }
 fn yes()->bool{true}
+fn wiki_key()->String{"F8".into()}
+impl Preferences {
+    pub fn hotkey(&self)->Option<&str>{(self.wiki && self.wiki_key!="Off").then_some(self.wiki_key.as_str())}
+}
 impl Default for Preferences {
     fn default()->Self {Self{theme:"Dark".into(),accent:"#e0907a".into(),intensity:68,blur:16,
         opaque:false,motion:false,performance:false,auto_update:true,tray:false,close:false,
-        remember:true,notifications:true,startup:false,record:false,collapsed:false,deepbind:false,dl_updates:true,seen:String::new()}}
+        remember:true,notifications:true,startup:false,record:false,collapsed:false,deepbind:false,dl_updates:true,seen:String::new(),wiki:false,wiki_key:wiki_key()}}
 }
 
 #[derive(Deserialize,Serialize,Clone,Default)]
@@ -48,6 +55,7 @@ impl Config {
         ensure!(p.intensity<=100 && p.blur<=30,"Appearance out of range");
         ensure!(!p.close || (!p.tray && !p.record),"Close after launching conflicts with tray or recording");
         ensure!(p.seen.len()<=24 && p.seen.bytes().all(|c|c.is_ascii_digit()||c==b'.'),"Invalid version record");
+        ensure!(crate::hotkey::accepted(&p.wiki_key),"Unsupported wiki key");
         ensure!(!p.deepbind || self.deepbind.is_some(),"Choose the Deepbind program first");
         ensure!(self.programs.len()<=crate::companion::PROGRAM_LIMIT,"Up to 8 extra programs");
         ensure!(self.blocked.iter().all(|id|flags::registry().items.iter().any(|g|g.ids.contains(id))),"Unrecognized compatibility record");

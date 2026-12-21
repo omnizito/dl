@@ -58,6 +58,13 @@ fn hide(window:&WebviewWindow)->tauri::Result<()> {
     Ok(())
 }
 
+/// The Wiki key: bring DL forward on the wiki, or put it away when it already has focus.
+fn toggle_wiki(app:&AppHandle) {
+    let Some(window)=app.get_webview_window("main") else {return};
+    if window.is_visible().unwrap_or(false) && window.is_focused().unwrap_or(false) {let _=window.minimize();}
+    else {show(app);app.state::<Host>().send(json!({"phase":"Wiki","wiki":true}));}
+}
+
 fn operate(window:&WebviewWindow,action:WindowAction)->tauri::Result<()> {
     match action {
         WindowAction::Minimize=>window.minimize(),
@@ -118,6 +125,8 @@ fn main() {
     .manage(Host{direct:AtomicBool::new(wants_launch(std::env::args())),events:Mutex::new(None),service:Mutex::new(None)})
     .invoke_handler(tauri::generate_handler![subscribe,rpc])
     .setup(|app|{
+        let handle=app.handle().clone();
+        dl_desktop::on_hotkey(move||toggle_wiki(&handle));
         let menu=MenuBuilder::new(app).text("show","Open DL").text("play","Launch Deepwoken")
             .separator().text("quit","Exit DL").build()?;
         TrayIconBuilder::with_id("dl")

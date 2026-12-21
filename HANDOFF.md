@@ -23,6 +23,13 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
+## Unreleased
+
+- **Modules page and Deepwoken Wiki.** Off by default (`Preferences.wiki`, `wikiKey`). `core/src/wiki.rs` calls the MediaWiki API on the fixed host `deepwoken.fandom.com`. `Wiki(Search|Page|Open)` accepts only a term or a title, needs the module on and runs outside the operation lock. `web/wiki.ts` turns the returned HTML into text blocks through an inert `DOMParser` document. No remote HTML, script, image or style is inserted, and the CSP is unchanged. Text is credited as CC BY-SA.
+- **Wiki key.** `desktop/src/hotkey.rs` registers one key from a fixed list with `RegisterHotKey` (no keyboard hook) and only while the module is on. `configure` rolls back if the key is taken. `toggle_wiki` in `src-tauri/src/main.rs` shows DL on the wiki, or minimizes it when it already has focus.
+- Modules are built in. DL does not load third-party module code.
+- Checked with live API responses rendered in Chromium through a mocked bridge. The WinHTTP request, the key and focus over a running game have not been tried on a Windows desktop. An exclusive fullscreen game may cover or minimize.
+
 ## 0.1.6
 
 - **Clean cache.** `Cache(Measure|Clear)`. `Installation::leftovers` lists `.staging`, `.previous` and complete `Versions/version-<16 hex>` folders other than the current build, and nothing while `transaction.json` waits for recovery. `desktop/src/cache.rs` adds `Packages/<32 hex>[.part]` and `Updates/DL_<semver>_x64-setup.exe[.part]` from DL's home. `storage::size` never follows reparse points. Measure is read-only and runs outside the operation lock. Clear needs the Player closed. The standard `%LOCALAPPDATA%\Roblox` is never read or changed.

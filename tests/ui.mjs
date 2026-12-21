@@ -76,6 +76,9 @@ try{
  await assert.rejects(rpc('program',{remove:0}),/no longer in the list/)
  await assert.rejects(rpc('program',{path:'C:/Windows/notepad.exe'}))
  await assert.rejects(rpc('backup',{import:'C:/Windows/win.ini'}))
+ await assert.rejects(rpc('wiki',{search:'mantra'}),/module first/)
+ await assert.rejects(rpc('wiki',{url:'https://example.com/'}))
+ await assert.rejects(rpc('settings',{...first.settings,wikiKey:'W'}),/Unsupported wiki key/)
  await assert.rejects(rpc('cache',{clear:'C:/'}))
  assert.deepEqual(await rpc('cache','Measure'),{bytes:0,items:0})
  await retry(async()=>(await snapshot()).settings.seen===first.version)
@@ -237,7 +240,7 @@ try{
  await button('Confirm').click()
  await retry(async()=> (await snapshot()).settings.theme==='Dark')
  const cdp=await page.context().newCDPSession(page)
- const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings',"What's new"]
+ const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings','Modules',"What's new"]
  const overflow=[]
  for(const [width,height,deviceScaleFactor] of [[1080,730,1],[864,584,1.25],[760,530,1.5]]){
   await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false})

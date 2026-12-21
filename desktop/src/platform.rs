@@ -187,6 +187,9 @@ pub fn source(name:&str)->Result<()> {
     shell_open(OsStr::new(url))
 }
 
+/// Open a DL-built https address in the default browser.
+pub fn web(url:&str)->Result<()> {shell_open(OsStr::new(url))}
+
 pub fn standard()->Option<String> {
     let versions=storage::local().ok()?.join("Roblox/Versions");
     storage::safe(&versions).ok()?;

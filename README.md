@@ -37,6 +37,7 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 - **Launch with another profile** from the menu under **Launch Deepwoken**, without changing the active profile.
 - **Other programs** such as Discord or OBS can open with Deepwoken. Add up to 8 in **Settings → General**.
 - **Deepbind** can open alongside Deepwoken. Set it up in **Settings → General**. (https://github.com/wodasher/deepbind)
+- **Modules** adds optional tools inside DL. The first is the **Deepwoken Wiki**: search and read the community wiki as text, without ads or scripts. A key you choose (F8 by default) opens it while you play and returns to the game. It is off until you turn it on.
 - **Clean cache** in **Settings → Roblox installation** shows how much space DL's own downloads and older Player builds use, then deletes them. The current build and the standard Roblox folders are kept.
 - **Back up DL settings** in **Settings → Advanced**. Export profiles, preferences, Deepbind and other programs to one file and import it on another PC. DL saves your current settings in Exports before an import.
 - **What's new** shows the release notes for each version, and opens once after DL updates.

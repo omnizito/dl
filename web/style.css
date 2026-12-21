@@ -223,3 +223,30 @@ dialog textarea{resize:vertical;min-height:150px}
 .notes li{margin-left:1.1rem;list-style:disc}
 .notes code{display:inline;font-size:.85em;padding:0 .25em;white-space:nowrap}
 .settings .btn{white-space:nowrap;flex-shrink:0}
+.module{display:flex;gap:14px;align-items:flex-start}
+.module>svg{flex-shrink:0;color:var(--ink)}
+.wikibar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.wikibar .btn{flex-shrink:0;white-space:nowrap}
+.wiki{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;user-select:text;overflow-wrap:anywhere}
+.wiki h2,.wiki h3,.wiki h4{margin:0;font-family:inherit;font-weight:650}
+.wiki h2{font-size:1.3rem}
+.wiki h3{font-size:1.05rem;margin-top:12px}
+.wiki h4{font-size:.95rem;margin-top:6px}
+.wiki p{margin:0;line-height:1.55}
+.wikihead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wikihead .btn{flex-shrink:0;white-space:nowrap}
+.wikiitem{display:flex;gap:9px;line-height:1.5}
+.wikilink{display:inline;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.wikilink.strong{font-weight:650}
+.wikiinfo{margin:0}
+.wikiinfo div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;line-height:1.5;padding:5px 0;border-bottom:1px solid var(--stroke)}
+.wikiinfo dt{font-weight:600}
+.wikiinfo dd{margin:0}
+.wikitable{overflow-x:auto}
+.wikitable table{border-collapse:collapse;width:100%;font-size:.9em}
+.wikitable th,.wikitable td{padding:6px 9px;border:1px solid var(--stroke);text-align:left;vertical-align:top;min-width:70px;overflow-wrap:normal}
+.wikihits{display:grid;gap:2px}
+.wikihits button{display:block;width:100%;padding:11px 8px;border:0;border-bottom:1px solid var(--stroke);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wikihits button:hover,.wikihits button:focus-visible{background:var(--hot)}
+.wikihits p{margin:3px 0 0;overflow-wrap:anywhere}
+.wikitable,.wiki>p,.wikiitem{content-visibility:auto;contain-intrinsic-size:auto 60px}

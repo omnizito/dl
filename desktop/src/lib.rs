@@ -4,10 +4,12 @@ mod sessions;
 mod config;
 mod player;
 mod companion;
+mod hotkey;
+pub use hotkey::on_hotkey;
 
 use anyhow::{Context,Result,bail,ensure};
 use config::{Config,Preferences};
-use dl_core::{VERSION,flags,selfupdate::{self,Release},install::{self,Installation},profiles::{self,Library,Profile},storage::{self,now,read,write},version::Version};
+use dl_core::{VERSION,flags,selfupdate::{self,Release},install::{self,Installation},profiles::{self,Library,Profile},storage::{self,now,read,write},version::Version,wiki};
 use serde::Deserialize;
 use serde_json::{Value,json};
 use sessions::Session;
@@ -26,8 +28,13 @@ pub enum Request {
     Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
     Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv,
     ExportFlags(dl_core::flags::Flags),Companion(Companion),AppUpdate(AppUpdate),
-    LaunchAs(String),Program(ProgramAction),Cache(CacheAction),Backup(BackupAction)
+    LaunchAs(String),Program(ProgramAction),Cache(CacheAction),Backup(BackupAction),Wiki(WikiAction)
 }
+
+/// Search terms and page titles only. The host is fixed in dl_core.
+#[derive(Deserialize)]
+#[serde(rename_all="camelCase")]
+pub enum WikiAction { Search(String), Page(String), Open(String) }
 
 #[derive(Deserialize)]
 pub enum CacheAction { Measure, Clear }
@@ -74,7 +81,11 @@ fn load<T:serde::de::DeserializeOwned+Default>(path:&Path)->Result<T> {
 
 impl Launcher {
     pub fn open()->Result<Arc<Self>> {
-        Self::at(storage::local()?.join("DeepwokenLauncher"))
+        let app=Self::at(storage::local()?.join("DeepwokenLauncher"))?;
+        let mut state=app.state();
+        if let Err(e)=hotkey::set(state.config.settings.hotkey()){state.warning.get_or_insert(format!("{e:#}"));}
+        drop(state);
+        Ok(app)
     }
 
     fn at(home:PathBuf)->Result<Arc<Self>>{
@@ -157,7 +168,13 @@ impl Launcher {
         let previous=s.config.settings.startup;
         let toggle=next.settings.startup!=previous;
         if toggle {platform::startup(next.settings.startup)?}
-        if let Err(error)=write(&self.home.join("Configuration/settings.json"),&next){
+        let rekey=next.settings.hotkey()!=s.config.settings.hotkey();
+        let saved=(||{
+            if rekey {hotkey::set(next.settings.hotkey())?}
+            write(&self.home.join("Configuration/settings.json"),&next)
+        })();
+        if let Err(error)=saved{
+            if rekey {let _=hotkey::set(s.config.settings.hotkey());}
             if toggle {platform::startup(previous).context("Failed to restore the previous startup option")?;}
             return Err(error)
         }
@@ -254,6 +271,15 @@ impl Launcher {
             Window(_)|Direct=>bail!("Window command requires the native host"),
             Import(raw)=>return Ok(json!(profiles::import(&raw)?)),
             Cache(CacheAction::Measure)=>return self.cache_size(),
+            // Read-only pages, available while the Player runs or updates.
+            Wiki(action)=>{
+                ensure!(self.state().config.settings.wiki,"Turn on the Deepwoken Wiki module first");
+                return match action{
+                    WikiAction::Search(q)=>Ok(json!(wiki::search(&q)?)),
+                    WikiAction::Page(name)=>Ok(json!(wiki::page(&name)?)),
+                    WikiAction::Open(name)=>{platform::web(&wiki::address(&name)?)?;Ok(Value::Null)}
+                }
+            }
             // A read-only check that may run beside a Player operation.
             AppUpdate(self::AppUpdate::Check)=>{
                 let release=selfupdate::latest()?;

@@ -5,9 +5,12 @@
  import Select from './Select.svelte'
  import Switch from './Switch.svelte'
  import Diagnostics from './Diagnostics.svelte'
- const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings',"What's new"]
- const icons=['House','Flag','Monitor','Gauge','Layers','Activity','Settings','Sparkles']
- const sub=['','Review allowlisted settings, edit raw FastFlags and preview the exact JSON.','Choose a renderer preference and adjust image quality.','Tune visual workload while preserving gameplay cues.','Choose what DL applies to the dedicated Player.','Inspect this PC and compare recorded sessions.','Make DL work the way you play.','Changes in each DL release.']
+ import Modules from './Modules.svelte'
+ const pages=['Home','FastFlags','Graphics','Optimization','Profiles','Diagnostics','Settings',"What's new",'Modules']
+ /** Sidebar order. Page numbers stay fixed. */
+ const order=[0,1,2,3,4,8,5,6,7]
+ const icons=['House','Flag','Monitor','Gauge','Layers','Activity','Settings','Sparkles','Puzzle']
+ const sub=['','Review allowlisted settings, edit raw FastFlags and preview the exact JSON.','Choose a renderer preference and adjust image quality.','Tune visual workload while preserving gameplay cues.','Choose what DL applies to the dedicated Player.','Inspect this PC and compare recorded sessions.','Make DL work the way you play.','Changes in each DL release.','Optional tools inside DL.']
  const categories=[...new Set(groups.filter(g=>!g.risk).map(g=>g.category))]
  const riskGroups=groups.filter(g=>g.risk)
  const flagTabs=['Reviewed','Use at your own risk','Editor']
@@ -24,7 +27,7 @@
  const appearance=['Dark','Light','System']
  const optimization:Record<string,string>={texture:'Reduce texture workload',msaa:'Reduce edge sampling',dpi:'Render at native resolution',fullscreen:'Alternate fullscreen behavior'}
  let page=$state(0),snap=$state<Snapshot>(),failure=$state(''),message=$state(''),problem=$state(false),busy=$state(false),progress=$state<Progress>(),hidden=$state(false)
- let cache=$state<{bytes:number,items:number}>(),q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
+ let wiki=$state(0),cache=$state<{bytes:number,items:number}>(),q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
  let draft=$state<Flags>({}),modal=$state(''),input=$state(''),dialog:HTMLDialogElement,upload:HTMLInputElement,flagUpload:HTMLInputElement,main:HTMLElement,after:()=>void=()=>{}
  let right=$derived(snap?.library.profiles.find(p=>p.name===compare)?.flags??{})
  let original=$derived(snap?.library.profiles.find(p=>p.name===snap?.library.active))
@@ -96,6 +99,7 @@
  }
  function receive(v:Progress){
     if(v.phase==='hidden'||v.phase==='visible'){hidden=v.phase==='hidden';return}
+    if(v.wiki){if(!dialog?.open){if(page!==8)go(8);wiki++}return}
     if(v.ended){progress=undefined;refresh().catch(fail);if(v.error)fail(v.error);else tell('Dedicated Player closed');return}
     if(v.error){fail(v.error);return}
     if(v.auto){if(busy||snap?.running||dialog.open)tell('Finish the current task before launching.',true);else void command('launch');return}
@@ -235,7 +239,7 @@
  function key(e:KeyboardEvent){
    if(dialog?.open)return
    if(e.ctrlKey&&e.key==='s'&&dirty){e.preventDefault();saveDraft()}
-   if(e.altKey&&/^[1-8]$/.test(e.key)){e.preventDefault();go(+e.key-1)}
+   if(e.altKey&&/^[1-9]$/.test(e.key)){e.preventDefault();go(order[+e.key-1])}
  }
  const general=[
   ['startup','Launch on Windows startup','Open DL when you sign in to Windows.'],
@@ -362,8 +366,9 @@
  <aside>
   <div class="brand"><div class="logo"></div><b>DL</b>{@render mini(prefs?.collapsed?'Expand sidebar':'Collapse sidebar','PanelLeft',()=>preference({collapsed:!prefs?.collapsed}))}</div>
   <nav aria-label="Main">
-   {#each pages as label,i}
-    <button class="navitem" aria-current={page===i?'page':undefined} aria-label={label} title={label+' · Alt+'+(i+1)} onclick={()=>go(i)}>
+   {#each order as i,n}
+    {@const label=pages[i]}
+    <button class="navitem" aria-current={page===i?'page':undefined} aria-label={label} title={label+' · Alt+'+(n+1)} onclick={()=>{if(i===8)wiki=0;go(i)}}>
      <Icon name={icons[i]} size={19}/><span>{label}</span>
     </button>
    {/each}
@@ -519,6 +524,8 @@
        <div class="diff"><code>{k}</code><span>{draft[k]??'Default'}</span><span>{right[k]??'Default'}</span></div>
       {:else}<p>These configurations are identical.</p>{/each}
      </section>
+    {:else if page===8}
+     <Modules {snap} {preference} {busy} open={wiki} close={()=>wiki=0} show={()=>wiki++}/>
     {:else if page===7}
      {#each notes as note,i}
       <section class="pane notes">
