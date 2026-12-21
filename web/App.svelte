@@ -1,6 +1,7 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
  import {rpc,subscribe,api,active,allowlisted,bytes,choice,count,desc,equal,groups,lines,notes,parseFlags,readShareCode,shareCode,registry,renderers,selectRenderer,update,problem as flagProblem,type Group,type Snapshot,type Library,type Profile,type Flags,type Progress,type Preferences} from './model'
+ import {settled} from './notebook'
  import Icon from './Icon.svelte'
  import Select from './Select.svelte'
  import Switch from './Switch.svelte'
@@ -27,7 +28,7 @@
  const appearance=['Dark','Light','System']
  const optimization:Record<string,string>={texture:'Reduce texture workload',msaa:'Reduce edge sampling',dpi:'Render at native resolution',fullscreen:'Alternate fullscreen behavior'}
  let page=$state(0),snap=$state<Snapshot>(),failure=$state(''),message=$state(''),problem=$state(false),busy=$state(false),progress=$state<Progress>(),hidden=$state(false)
- let wiki=$state(0),cache=$state<{bytes:number,items:number}>(),q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
+ let wiki=$state(0),tool=$state(''),cache=$state<{bytes:number,items:number}>(),q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
  let draft=$state<Flags>({}),modal=$state(''),input=$state(''),dialog:HTMLDialogElement,upload:HTMLInputElement,flagUpload:HTMLInputElement,main:HTMLElement,after:()=>void=()=>{}
  let right=$derived(snap?.library.profiles.find(p=>p.name===compare)?.flags??{})
  let original=$derived(snap?.library.profiles.find(p=>p.name===snap?.library.active))
@@ -49,7 +50,8 @@
   if(!next.library.profiles.some(p=>p.name===compare))compare='Balanced'
  }
  function win(action:string){
-   if(action==='quit'&&dirty){ask('Discard unsaved changes?',()=>void rpc('window','quit').catch(fail));return}
+   if(action==='quit'&&dirty){ask('Discard unsaved changes?',()=>void settled().then(()=>rpc('window','quit')).catch(fail));return}
+   if(action==='quit'){void settled().then(()=>rpc('window',action)).catch(fail);return}
    void rpc('window',action).catch(fail)
  }
  async function command(method:string,payload:unknown=null):Promise<string|undefined>{
@@ -368,7 +370,7 @@
   <nav aria-label="Main">
    {#each order as i,n}
     {@const label=pages[i]}
-    <button class="navitem" aria-current={page===i?'page':undefined} aria-label={label} title={label+' · Alt+'+(n+1)} onclick={()=>{if(i===8)wiki=0;go(i)}}>
+    <button class="navitem" aria-current={page===i?'page':undefined} aria-label={label} title={label+' · Alt+'+(n+1)} onclick={()=>{if(i===8){wiki=0;tool=''};go(i)}}>
      <Icon name={icons[i]} size={19}/><span>{label}</span>
     </button>
    {/each}
@@ -525,7 +527,7 @@
       {:else}<p>These configurations are identical.</p>{/each}
      </section>
     {:else if page===8}
-     <Modules {snap} {preference} {busy} open={wiki} close={()=>wiki=0} show={()=>wiki++}/>
+     <Modules {snap} {preference} {busy} open={wiki} {tool} use={t=>{tool=t;main?.scrollTo({top:0})}} {tell} {ask} close={()=>wiki=0} show={()=>wiki++}/>
     {:else if page===7}
      {#each notes as note,i}
       <section class="pane notes">
@@ -580,7 +582,7 @@
       {#each ['Configuration','Installation','Logs','Exports'] as location}
        <div class="setting"><strong>{location} folder</strong>{@render button('Open','FolderOpen',()=>command('open',location),busy||location==='Installation'&&!snap.installed)}</div>
       {/each}
-      <div class="setting"><div><strong>DL settings backup</strong><p>Profiles, preferences, Deepbind and other programs in one file, for another PC or a reinstall. The Player location stays with each PC.</p></div><div class="actions">{@render button('Export','Upload',()=>command('backup','Export'),busy)}{@render button('Import','Download',()=>ask('Import DL settings?',importSettings),busy||dirty)}</div></div>
+      <div class="setting"><div><strong>DL settings backup</strong><p>Profiles, preferences, builds, Deepbind and other programs in one file, for another PC or a reinstall. The Player location stays with each PC.</p></div><div class="actions">{@render button('Export','Upload',()=>command('backup','Export'),busy)}{@render button('Import','Download',()=>ask('Import DL settings?',importSettings),busy||dirty)}</div></div>
       <div class="setting"><strong>Deepwoken desktop shortcut</strong>{@render button('Create shortcut','ArrowUpRight',()=>command('shortcut'),busy)}</div>
       <div class="setting"><div><strong>Reset DL settings</strong><p>Keep profiles, installation and benchmarks.</p></div>{@render button('Reset settings','RotateCcw',()=>ask('Reset DL settings?',()=>command('reset')),busy,'danger')}</div>
      {/if}
@@ -616,7 +618,7 @@
    {:else if modal==='Uninstall dedicated Player?'}<p>Remove the managed Player files under {snap?.path}. Your profiles and standard Roblox installation stay in place.</p>
    {:else if modal==='Update DL?'}<p>DL downloads version {snap?.appUpdate} from GitHub and checks it against the published checksums. The installed version then starts the installer and closes. The portable DL.exe replaces itself, keeps the previous copy as DL.exe.old until the next start, and restarts. Your profiles and settings stay in place.</p>
    {:else if modal==='Clean cache?'}<p>Delete {cache?bytes(cache.bytes):'the'} cached files DL downloaded or left behind. The installed Player keeps working. A later repair or update downloads packages again.</p>
-   {:else if modal==='Import DL settings?'}<p>Choose a DL settings file. It replaces your profiles, preferences and companion programs. DL saves your current settings in Exports first. Programs not found on this PC are skipped.</p>
+   {:else if modal==='Import DL settings?'}<p>Choose a DL settings file. It replaces your profiles, preferences, companion programs and, if the file has them, your builds. DL saves your current settings in Exports first. Programs not found on this PC are skipped.</p>
    {:else if modal==='Replace Custom?'}<p>Default is protected. Saving will replace your existing Custom overrides.</p>
    {:else if modal==='Save before launching'}<p>Save the current overrides and launch the dedicated Player.</p>
    {:else}<p>Confirm this change for DL. {modal==='Reset all overrides?'?'You can discard the changes before saving.':'This action cannot be undone.'}</p>{/if}

@@ -79,6 +79,8 @@ try{
  await assert.rejects(rpc('wiki',{search:'mantra'}),/module first/)
  await assert.rejects(rpc('wiki',{url:'https://example.com/'}))
  await assert.rejects(rpc('settings',{...first.settings,wikiKey:'W'}),/Unsupported wiki key/)
+ assert.deepEqual(await rpc('notebook','load'),{builds:[]})
+ await assert.rejects(rpc('notebook',{save:{builds:[],path:'C:/'}}))
  await assert.rejects(rpc('cache',{clear:'C:/'}))
  assert.deepEqual(await rpc('cache','Measure'),{bytes:0,items:0})
  await retry(async()=>(await snapshot()).settings.seen===first.version)

@@ -5,6 +5,7 @@ mod config;
 mod player;
 mod companion;
 mod hotkey;
+mod notebook;
 pub use hotkey::on_hotkey;
 
 use anyhow::{Context,Result,bail,ensure};
@@ -28,8 +29,12 @@ pub enum Request {
     Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
     Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv,
     ExportFlags(dl_core::flags::Flags),Companion(Companion),AppUpdate(AppUpdate),
-    LaunchAs(String),Program(ProgramAction),Cache(CacheAction),Backup(BackupAction),Wiki(WikiAction)
+    LaunchAs(String),Program(ProgramAction),Cache(CacheAction),Backup(BackupAction),Wiki(WikiAction),Notebook(NotebookAction)
 }
+
+#[derive(Deserialize)]
+#[serde(rename_all="camelCase")]
+pub enum NotebookAction { Load, Save(notebook::Notebook) }
 
 /// Search terms and page titles only. The host is fixed in dl_core.
 #[derive(Deserialize)]
@@ -209,14 +214,35 @@ impl Launcher {
         Ok(json!(format!("Saved {name} in Exports")))
     }
 
+    fn notebook(&self)->Result<notebook::Notebook>{load(&self.home.join("Configuration/notebook.json"))}
+
+    fn save_notebook(&self,next:&notebook::Notebook)->Result<()>{
+        next.validate()?;
+        write(&self.home.join("Configuration/notebook.json"),next)
+    }
+
+    /// Everything a settings file holds: configuration plus builds.
+    fn backup(&self)->Result<Vec<u8>>{
+        let mut b=config::Backup::of(&self.state().config);
+        b.notebook=Some(self.notebook()?);
+        Ok(serde_json::to_vec_pretty(&b)?)
+    }
+
     fn import_backup(&self)->Result<Value>{
         let Some(file)=rfd::FileDialog::new().set_title("Choose a DL settings file").add_filter("DL settings",&["json"]).pick_file() else{return Ok(Value::Null)};
-        let backup:config::Backup=serde_json::from_slice(&storage::limited(&file,1024*1024)?).context("This is not a DL settings file")?;
+        let mut backup:config::Backup=serde_json::from_slice(&storage::limited(&file,8*1024*1024)?).context("This is not a DL settings file")?;
         let mut next=self.state().config.clone();
+        let imported=backup.notebook.take();
+        if let Some(n)=&imported{n.validate()?;}
+        let previous=self.notebook()?;
         let dropped=backup.apply(&mut next)?;
         // Keep the settings being replaced, so an import can be undone.
-        self.export("dl-settings-before-import","json",&serde_json::to_vec_pretty(&config::Backup::of(&self.state().config))?)?;
-        self.configure(|c|*c=next)?;
+        self.export("dl-settings-before-import","json",&self.backup()?)?;
+        if let Some(n)=&imported{self.save_notebook(n)?;}
+        if let Err(e)=self.configure(|c|*c=next){
+            if imported.is_some(){self.save_notebook(&previous)?;}
+            return Err(e)
+        }
         self.record("Imported DL settings");
         Ok(json!(if dropped==0{"Imported DL settings · previous settings saved in Exports".to_string()}else{format!("Imported DL settings · {dropped} program path{} not found on this PC were skipped",if dropped==1{""}else{"s"})}))
     }
@@ -271,6 +297,9 @@ impl Launcher {
             Window(_)|Direct=>bail!("Window command requires the native host"),
             Import(raw)=>return Ok(json!(profiles::import(&raw)?)),
             Cache(CacheAction::Measure)=>return self.cache_size(),
+            // The user's own notes, editable while the Player runs or updates.
+            Notebook(NotebookAction::Load)=>return Ok(json!(self.notebook()?)),
+            Notebook(NotebookAction::Save(next))=>{self.save_notebook(&next)?;return Ok(Value::Null)}
             // Read-only pages, available while the Player runs or updates.
             Wiki(action)=>{
                 ensure!(self.state().config.settings.wiki,"Turn on the Deepwoken Wiki module first");
@@ -299,7 +328,7 @@ impl Launcher {
             Export(p)=>{p.validate()?;self.export("profile","json",&serde_json::to_vec_pretty(&p)?)}
             AppUpdate(_)=>self.install_update(&emit),
             Cache(_)=>self.clear_cache(),
-            Backup(BackupAction::Export)=>{let b=config::Backup::of(&self.state().config);self.export("dl-settings","json",&serde_json::to_vec_pretty(&b)?)}
+            Backup(BackupAction::Export)=>self.export("dl-settings","json",&self.backup()?),
             Backup(BackupAction::Import)=>self.import_backup(),
             Program(action)=>{
                 let added=match action{ProgramAction::Add=>match companion::choose_program()?{Some(p)=>Some(p),None=>return Ok(Value::Null)},_=>None};

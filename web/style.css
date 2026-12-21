@@ -250,3 +250,24 @@ dialog textarea{resize:vertical;min-height:150px}
 .wikihits button:hover,.wikihits button:focus-visible{background:var(--hot)}
 .wikihits p{margin:3px 0 0;overflow-wrap:anywhere}
 .wikitable,.wiki>p,.wikiitem{content-visibility:auto;contain-intrinsic-size:auto 60px}
+.grow{flex:1}
+.book{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;margin-bottom:12px}
+.book h3{margin:0;font-family:inherit;font-size:1rem;font-weight:650}
+.book input[type=text],.book input[type=number],.book textarea{width:100%;min-width:0;margin:0;padding:8px 10px;border-radius:10px;border:1px solid var(--stroke);background:var(--hot);color:var(--fg);font:inherit;font-size:13px;user-select:text}
+.book textarea{resize:vertical;line-height:1.5}
+.book input:focus-visible,.book textarea:focus-visible{border-color:var(--ink);outline:none}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:11px}
+.field{display:grid;gap:5px;font-size:12.5px;font-weight:560}
+.withlink{display:flex;gap:4px;align-items:center}
+.book .icon{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
+.book .icon:hover,.book .icon:focus-visible{background:var(--hot);color:var(--ink)}
+.points{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px 20px}
+.points label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.book .points input{width:70px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 6px 4px 11px;border-radius:9px;background:var(--hot);font-size:13px;overflow-wrap:anywhere}
+.chipx{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.chipx:hover,.chipx:focus-visible{color:var(--error)}
+.addrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.book .addrow input{flex:1;width:auto;min-width:180px}
+.addrow .btn{flex:none;white-space:nowrap}

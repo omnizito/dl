@@ -99,3 +99,18 @@ fn settings_backup_round_trip_drops_missing_programs()->Result<()>{
     assert!(serde_json::from_value::<config::Backup>(wrong)?.apply(&mut Config::default()).is_err());
     Ok(())
 }
+
+#[test]
+fn notebook_is_saved_and_included_in_the_backup()->Result<()>{
+    let dir=tempfile::tempdir()?;
+    let app=Launcher::at(dir.path().into())?;
+    assert_eq!(send(&app,"notebook",json!("load"))?,json!({"builds":[]}));
+    let book=json!({"builds":[{"name":"Frost","aspect":"","oath":"Silentheart","weapon":"","armor":"","attributes":{"Agility":40},"mantras":["Ice Eruption"],"talents":[],"notes":""}]});
+    send(&app,"notebook",json!({"save":book}))?;
+    assert_eq!(send(&Launcher::at(dir.path().into())?,"notebook",json!("load"))?,book);
+    assert!(send(&app,"notebook",json!({"save":{"builds":[],"path":"C:/"}})).is_err());
+    assert_eq!(send(&app,"notebook",json!("load"))?,book);
+    let saved:Value=serde_json::from_slice(&app.backup()?)?;
+    assert_eq!(saved["notebook"],book);
+    Ok(())
+}

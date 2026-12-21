@@ -23,6 +23,11 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
+## Unreleased
+
+- **Build notebook.** `Notebook(Load|Save)` reads and validates `Configuration/notebook.json` (`desktop/src/notebook.rs`: 100 builds, the 16 attributes named on the wiki, 0 to 100 each). `web/notebook.ts` queues saves and DL waits for them before quitting. Share codes (`DLB1-`) are bounded on import and validated again in Rust on save. DL does not check game requirements or read characters from the game.
+- Settings backups now include `notebook`. Older files without it still import. DL 0.1.7 and earlier reject files that contain it.
+
 ## 0.1.7
 
 - **Modules page and Deepwoken Wiki.** Off by default (`Preferences.wiki`, `wikiKey`). `core/src/wiki.rs` calls the MediaWiki API on the fixed host `deepwoken.fandom.com`. `Wiki(Search|Page|Open)` accepts only a term or a title, needs the module on and runs outside the operation lock. `web/wiki.ts` turns the returned HTML into text blocks through an inert `DOMParser` document. No remote HTML, script, image or style is inserted, and the CSP is unchanged. Text is credited as CC BY-SA.

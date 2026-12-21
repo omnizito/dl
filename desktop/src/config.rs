@@ -80,12 +80,14 @@ pub const BACKUP:&str="dl-settings-1";
 #[serde(deny_unknown_fields)]
 pub struct Backup {
     pub format:String,pub version:String,pub library:Library,pub settings:Preferences,
-    pub deepbind:Option<PathBuf>,pub programs:Vec<Program>
+    pub deepbind:Option<PathBuf>,pub programs:Vec<Program>,
+    /// Saved builds. Missing in files from DL 0.1.7 and earlier.
+    #[serde(default,skip_serializing_if="Option::is_none")] pub notebook:Option<crate::notebook::Notebook>
 }
 
 impl Backup {
     pub fn of(config:&Config)->Self{
-        Self{format:BACKUP.into(),version:dl_core::VERSION.into(),library:config.library.clone(),settings:config.settings.clone(),deepbind:config.deepbind.clone(),programs:config.programs.clone()}
+        Self{format:BACKUP.into(),version:dl_core::VERSION.into(),library:config.library.clone(),settings:config.settings.clone(),deepbind:config.deepbind.clone(),programs:config.programs.clone(),notebook:None}
     }
 
     /// Apply to a copy of the current configuration. Program paths that do not pass the same

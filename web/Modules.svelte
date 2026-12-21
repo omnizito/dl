@@ -2,10 +2,11 @@
  import {tick} from 'svelte'
  import {rpc,type Snapshot,type Preferences} from './model'
  import {plain,readWiki,type Hit,type Run,type WikiBlock,type WikiPage} from './wiki'
+ import Notebook from './Notebook.svelte'
  import Icon from './Icon.svelte'
  import Select from './Select.svelte'
  import Switch from './Switch.svelte'
- let {snap,preference,busy,open,close,show}:{snap:Snapshot,preference:(patch:Partial<Preferences>)=>void,busy:boolean,open:number,close:()=>void,show:()=>void}=$props()
+ let {snap,preference,busy,open,tool,use,close,show,tell,ask}:{snap:Snapshot,preference:(patch:Partial<Preferences>)=>void,busy:boolean,open:number,tool:string,use:(tool:string)=>void,tell:(s:string,error?:boolean)=>void,ask:(title:string,fn:()=>void)=>void,close:()=>void,show:()=>void}=$props()
  const keys=['F2','F4','F6','F7','F8','F10','Ctrl+Shift+K','Off']
  type View={title:string,blocks:WikiBlock[]}
  let q=$state(''),hits=$state.raw<Hit[]>(),view=$state.raw<View>(),trail=$state<string[]>([]),error=$state(''),loading=$state(false)
@@ -24,6 +25,15 @@
  function search(){
   const term=q.trim()
   if(term)void load(()=>rpc<Hit[]>('wiki',{search:term}),v=>{hits=v.map(h=>({title:h.title,snippet:plain(h.snippet)}));view=undefined;trail=[]})
+ }
+ /** Search from a build and open the page when its title matches. */
+ function lookup(term:string){
+  q=term.slice(0,100);view=undefined;hits=undefined;trail=[];show()
+  void load(()=>rpc<Hit[]>('wiki',{search:q}),v=>{
+   hits=v.map(h=>({title:h.title,snippet:plain(h.snippet)}))
+   const exact=hits.find(h=>h.title.toLowerCase()===q.trim().toLowerCase())
+   if(exact)read(exact.title)
+  })
  }
  function read(title:string,back=false){
   void load(async()=>{
@@ -46,7 +56,7 @@
 {#snippet inline(parts:Run[])}{#each parts as r}{#if r.page}<button type="button" class="wikilink" class:strong={r.strong} onclick={()=>read(r.page!)}>{r.text}</button>{:else if r.strong}<b>{r.text}</b>{:else if r.em}<em>{r.text}</em>{:else}{r.text}{/if}{/each}{/snippet}
 {#if open&&snap.settings.wiki}
  <div class="wikibar" bind:this={top}>
-  <button class="btn" type="button" onclick={back}><Icon name="ArrowLeft" size={16}/>{view||trail.length?'Back':'Modules'}</button>
+  <button class="btn" type="button" onclick={back}><Icon name="ArrowLeft" size={16}/>{view||trail.length||tool?'Back':'Modules'}</button>
   <form class="search" onsubmit={e=>{e.preventDefault();search()}}><Icon name="Search" size={17}/><input type="search" bind:this={field} bind:value={q} aria-label="Search the wiki" placeholder="Search the Deepwoken Wiki" maxlength="100"/></form>
   <button class="btn accent" type="button" onclick={search} disabled={!q.trim()||loading}>Search</button>
  </div>
@@ -69,8 +79,11 @@
    {:else}<p>No pages found.</p>{/each}
   </section>
  {:else if !loading&&!error}<p class="note">Search for a mantra, weapon, armor, location or boss.</p>{/if}
+{:else if tool==='builds'}
+ <Notebook wiki={snap.settings.wiki} {lookup} close={()=>use('')} {tell} {ask}/>
 {:else}
  <section class="pane settings">
+  <div class="setting"><div class="module"><Icon name="Hammer" size={22}/><div><strong>Build notebook</strong><p>Keep your builds: attributes, Oath, weapon, mantras, talents and notes. Share one with a code.</p></div></div><button class="btn accent" type="button" onclick={()=>use('builds')}>Open builds</button></div>
   <div class="setting"><div class="module"><Icon name="BookOpen" size={22}/><div><strong>Deepwoken Wiki</strong><p>Search and read the community wiki inside DL. Text only, without ads or scripts. Searches go to deepwoken.fandom.com.</p></div></div><Switch label="Deepwoken Wiki" checked={snap.settings.wiki} change={v=>preference({wiki:v})} disabled={busy}/></div>
   {#if snap.settings.wiki}
    <div class="setting"><div><strong>Wiki key</strong><p>Works while you play. Press it to open the wiki and again to go back to the game. DL must stay open or in the tray.</p></div><Select label="Wiki key" value={snap.settings.wikiKey} options={keys} change={v=>preference({wikiKey:v})}/></div>
