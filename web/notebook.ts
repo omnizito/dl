@@ -12,7 +12,7 @@ export const oaths=['Arcwarder','Bladeharper','Blightsurger','Blindseer','Chainw
 export const total=(b:Build)=>Object.values(b.attributes).reduce((a,n)=>a+n,0)
 export const emptyBuild=(name:string):Build=>({name,aspect:'',oath:'',weapon:'',armor:'',attributes:{},mantras:[],talents:[],notes:''})
 /** The open build, kept while the wiki covers the notebook. */
-export const last={build:-1}
+export const last={build:-1,pasted:''}
 
 const CODE='DLB1-'
 export function buildCode(b:Build){

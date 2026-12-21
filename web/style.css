@@ -271,3 +271,6 @@ dialog textarea{resize:vertical;min-height:150px}
 .addrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .book .addrow input{flex:1;width:auto;min-width:180px}
 .addrow .btn{flex:none;white-space:nowrap}
+.chip.plain{padding-right:11px}
+.book summary{cursor:pointer;font-size:13px;font-weight:600;padding:3px 0}
+.book details .chips{padding:7px 0}

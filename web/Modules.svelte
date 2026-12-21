@@ -83,7 +83,7 @@
  <Notebook wiki={snap.settings.wiki} {lookup} close={()=>use('')} {tell} {ask}/>
 {:else}
  <section class="pane settings">
-  <div class="setting"><div class="module"><Icon name="Hammer" size={22}/><div><strong>Build notebook</strong><p>Keep your builds: attributes, Oath, weapon, mantras, talents and notes. Share one with a code.</p></div></div><button class="btn accent" type="button" onclick={()=>use('builds')}>Open builds</button></div>
+  <div class="setting"><div class="module"><Icon name="Hammer" size={22}/><div><strong>Build notebook</strong><p>Keep your builds: attributes, Oath, weapon, mantras, talents and notes. Share one with a code, or compare it with your character to see which talents are missing.</p></div></div><button class="btn accent" type="button" onclick={()=>use('builds')}>Open builds</button></div>
   <div class="setting"><div class="module"><Icon name="BookOpen" size={22}/><div><strong>Deepwoken Wiki</strong><p>Search and read the community wiki inside DL. Text only, without ads or scripts. Searches go to deepwoken.fandom.com.</p></div></div><Switch label="Deepwoken Wiki" checked={snap.settings.wiki} change={v=>preference({wiki:v})} disabled={busy}/></div>
   {#if snap.settings.wiki}
    <div class="setting"><div><strong>Wiki key</strong><p>Works while you play. Press it to open the wiki and again to go back to the game. DL must stay open or in the tray.</p></div><Select label="Wiki key" value={snap.settings.wikiKey} options={keys} change={v=>preference({wikiKey:v})}/></div>
