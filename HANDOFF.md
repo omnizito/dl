@@ -23,7 +23,7 @@
 - **Share codes** in Profiles (`shareCode`/`readShareCode` in `web/model.ts`), validated by the existing Rust `import`.
 - **More risk presets**: Clean view, Short grass, Reduced geometry distance and Potato mode. All eight presets pass Rust validation. Their in-game effect is unverified.
 
-## Unreleased
+## 0.1.8
 
 - **Build notebook.** `Notebook(Load|Save)` reads and validates `Configuration/notebook.json` (`desktop/src/notebook.rs`: 100 builds, the 16 attributes named on the wiki, 0 to 100 each). `web/notebook.ts` queues saves and DL waits for them before quitting. Share codes (`DLB1-`) are bounded on import and validated again in Rust on save. DL does not check game requirements or read characters from the game.
 - **Compare.** `web/compare.ts` reads the character export that the user copies from Deepwoken and pastes. It matches talent and mantra names and is never saved or sent. An export can also become a build. Attributes are not read because `Stats` was empty in the only sample seen. Deepwoken Builder links are not supported: `api.deepwoken.co` answered 401 (API key required) or 404 for public build ids on 21 December 2026.
