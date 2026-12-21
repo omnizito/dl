@@ -85,6 +85,14 @@ jobs:
           Set-Content -LiteralPath release\SHA256SUMS.txt -Value $sums -Encoding Ascii
           Get-Content release\SHA256SUMS.txt
 
+      # For trying a branch before it is released. Needs a signed-in GitHub account.
+      - name: Upload the test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DL-test-build
+          path: release/
+          retention-days: 14
+
       - name: Create the draft release
         if: startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[release]')
         env:
