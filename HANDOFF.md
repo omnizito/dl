@@ -1,13 +1,13 @@
 # DL handoff
 
-Updated 23 December 2026. Latest release: **v0.1.9** (`6ddb7f0`, Windows only). Linux support is in progress on branch `claude/beautiful-dirac-qvcba2`, not merged or released.
+Updated 23 December 2026. Latest release: **v0.1.9** (`6ddb7f0`, Windows only). Linux support is in progress on branch `claude/sweet-ride-z0hlo7` (it contains the earlier `claude/beautiful-dirac-qvcba2`), not merged or released.
 
 ## Objectives and current state
 
 DL is an open-source launcher for Deepwoken (place `4111023553`) with separate FastFlag profiles and player tools. Stack: Tauri 2, Rust, Svelte 5, strict TypeScript.
 
 - **Windows 10/11 x64:** released. Runs the official Roblox Player from its own installation.
-- **Linux x64:** the user asked for support and for everything to work. The code is written and works against test repositories. **It cannot install the real Sober yet**, because `core/src/linux/flathub.gpg` holds a throwaway test key. It has never run Sober or Deepwoken.
+- **Linux x64:** the user asked for support and for everything to work. DL installs, verifies and removes the real Sober from Flathub. **It has never started Sober or joined Deepwoken**, which needs a Linux desktop with a GPU and a Roblox account.
 
 ## Completed
 
@@ -18,27 +18,23 @@ DL is an open-source launcher for Deepwoken (place `4111023553`) with separate F
 - Private Sober install, update, verify, repair, launch and removal through Flatpak.
 - HTTPS transport, storage rules, hardware report, CPU/RAM recording, login entry, applications menu entry, X11 wiki key, `DL --wiki` for Wayland, AppImage self-update.
 - Linux wording in the UI. Deepbind, DirectX, frame CSV and cache cleanup are hidden or marked unavailable.
-- `.deb` (4 MB) and AppImage (79 MB) both build.
+- `.deb` (4 MB) and AppImage (79 MB), dependency notices, documentation, and a CI job that puts both systems in one release with one checksum list.
 
-| Linux check | Result |
+| Linux check on 23 December 2026 | Result |
 | --- | --- |
-| Core tests; lifecycle test with real Flatpak and a signed local repository | Passed |
-| X11 key test; `npm run check` | Passed |
-| `npm run test:linux` on the release binary, with a stand-in for `flatpak` | Passed |
-| Desktop tests | One failed on a non-executable fixture. Fixed, full suite not rerun |
-| Windows cross-check | `core` and `desktop` passed. `src-tauri` not checked since its edits |
-| Built `.deb` and AppImage | Never installed or started |
+| Full workspace tests, X11 key test, lifecycle test with real Flatpak and a local signed repository | Passed |
+| `production_install`: real Sober from Flathub, never started | Passed in about a minute. Verification took 9 to 12 s |
+| UI test on the plain binary, the installed `.deb` and the AppImage, with a stand-in for `flatpak` | Passed |
+| Windows cross-check of the whole workspace, with tests | Passed |
+| CI: Windows, Linux and combined checksum jobs | Passed at the first commit with the new workflow. Drafting a release is untested |
 
 ## Pending
 
 **Linux**
 
-- Replace the test key with Flathub's real public key.
-- Run Sober for real: install, sign-in, join, FastFlags, server link.
-- `THIRD_PARTY_NOTICES_LINUX.md` is a placeholder. `scripts/notices.mjs` only covers Windows.
-- `.github/workflows/release.yml` has no Linux job. Linux files must be in the same release and in its `SHA256SUMS.txt`, or self-update cannot find them.
-- README, BUILD, TESTING, ARCHITECTURE and AGENTS still describe Windows only.
-- Test AppImage self-update, Wayland, tray, file dialogs, clipboard and NVIDIA. Review the Linux screenshots.
+- Start Sober for real: sign-in, join, FastFlags, server link.
+- Test AppImage self-update, Wayland, tray, file dialogs, clipboard and NVIDIA on a real desktop.
+- Set the version and release notes when the user asks for a release, and replace the README notice that Linux has no download.
 
 **Windows, not confirmed on a real PC**
 
@@ -78,7 +74,10 @@ User data: `%LOCALAPPDATA%\DeepwokenLauncher` or `~/.local/share/DeepwokenLaunch
 
 ## Known problems and attempted solutions
 
-- **Blocked hosts.** The cloud environment refused `sober.vinegarhq.org`, `dl.flathub.org` and `clientsettingscdn.roblox.com`. The user wants them requested with `update_environment` once work that does not need them is done. Not requested yet.
+- **Flathub key.** `core/src/linux/flathub.gpg` has fingerprint `6E5C05D979C76DAF93C081354184DD4D907A7CAE`, matched against Flathub and unrelated GitHub projects. It expires on 14 June 2027. Before then, download it again and update the hash test in `install.rs`.
+- **Sober versions.** Flathub gives Sober no version number, so DL shows the build date and a short commit.
+- **FastFlags in Sober.** Its documentation lists `fflags` and `use_opengl` but calls `fflags` experimental and unsupported.
+- **AppImage licenses.** linuxdeploy leaves out some copyright files. `tauri.linux.conf.json` adds them. Check again if the bundled libraries change.
 - **Flatpak behavior already handled.** `flatpak ps` lists a closed app for about a second, so the idle check waits up to 3 s. `flatpak info` renames the commit label when an update is known. Deleting a remote loses its installed refs, so it is corrected in place. `repair --dry-run` always exits 0, so its text is read.
 - **Better matchmaking.** RoValra had no region for the listed Deepwoken servers on 23 December 2026. Using the Roblox session cookie was proposed, not approved and not built.
 - **UI test in Windows CI.** Hosted runners have no desktop. The step does not block, and its green mark proves nothing.
@@ -89,15 +88,14 @@ User data: `%LOCALAPPDATA%\DeepwokenLauncher` or `~/.local/share/DeepwokenLaunch
 
 ## Next steps
 
-1. Finish what needs no blocked host: rerun the desktop tests, cross-check the whole workspace for Windows, start the built packages, then do the Linux notices, CI job and documentation.
-2. Request the three hosts. Replace the test key, checking it against a second source, and run the ignored `production_install` test in `core/src/linux/tests.rs`. Check how long verification takes on the full runtime.
-3. Ask the user to try sign-in and a Deepwoken launch on a Linux PC with a GPU.
-4. Continue the Windows checks above.
-5. No new module is approved. Suggested first: saved characters from exports.
+1. Ask the user to try the Linux files from `DL-test-build` on a Linux PC with a GPU: install, sign-in, a Deepwoken launch, then a visible texture change.
+2. Fix what fails, then ask whether to merge and release.
+3. Continue the Windows checks above.
+4. No new module is approved. Suggested first: saved characters from exports.
 
 ## Constraints and requirements
 
-- Follow [AGENTS.md](AGENTS.md). Its "current signed WindowsPlayer" rule cannot apply on Linux; adjust the wording with the documentation.
+- Follow [AGENTS.md](AGENTS.md).
 - Never touch standard Roblox or Sober files, protocol handlers or existing shortcuts. No passwords, game logs, injection, bypasses, gameplay automation, telemetry or ads.
 - No code uses account cookies or tokens. Ask before adding any use.
 - Keep the launcher in English. State unverified effects as unverified.

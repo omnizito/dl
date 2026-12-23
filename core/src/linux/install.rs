@@ -196,6 +196,13 @@ pub(crate) fn missing(e:std::io::Error)->anyhow::Error{
 }
 
 #[test]
+fn the_flathub_key_is_the_published_one(){
+    // Fingerprint 6E5C 05D9 79C7 6DAF 93C0 8135 4184 DD4D 907A 7CAE. This copy expires on 2027-06-14.
+    use sha2::{Digest,Sha256};
+    let hash:String=Sha256::digest(KEY).iter().map(|b|format!("{b:02x}")).collect();
+    assert_eq!(hash,"8bdc20abc4e19c0796460beb5bfe0e7aa4138716999e19c6f2dbdd78cc41aeaa");
+}
+#[test]
 fn repair_reports_are_read_strictly(){
     let good="Working on the user installation at /x\n[2/2] Verifying flathub:app/org.vinegarhq.Sober/x86_64/stable…\nChecking remotes...\n";
     assert!(intact(good));

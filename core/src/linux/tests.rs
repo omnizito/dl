@@ -33,6 +33,7 @@ fn records_and_flatpak_output_are_validated()->Result<()>{
     let text=format!("        ID: org.vinegarhq.Sober\n   Version: 1.7.2\n    Commit: {id}\n    Origin: flathub\n");
     assert_eq!(version::parse(&text)?,Version{id:id.clone(),version:"1.7.2".into()});
     assert_eq!(version::parse(&format!("Commit: {id}"))?.version,id[..12]);
+    assert_eq!(version::parse(&format!("Commit: {id}\n  Date: 2026-12-16 20:26:13 +0000"))?.version,format!("2026-12-16-{}",&id[..7]));
     assert_eq!(version::parse(&format!("Active commit: {id}\n Latest commit: {}","cd".repeat(32)))?.id,id);
     assert!(version::parse("Commit: 1234").is_err());
     assert!(version::parse("").is_err());

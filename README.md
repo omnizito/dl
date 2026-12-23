@@ -63,7 +63,7 @@ Preset names describe the settings they request. Performance varies with hardwar
 
 ## Linux
 
-Linux x64 support is in development. There is no Linux download yet, and DL has not been tested with the real Sober or in Deepwoken.
+Linux x64 support is in development. There is no Linux download yet, and DL has not started Sober or joined Deepwoken on a real PC.
 
 Roblox has no Linux Player. DL runs [Sober](https://sober.vinegarhq.org), a closed-source community app that Roblox does not support. DL installs its own copy from Flathub, with separate files, settings and sign-in, and leaves any Sober you already use unchanged.
 

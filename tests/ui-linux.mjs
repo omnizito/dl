@@ -168,7 +168,8 @@ try{
    await tab(name)
    const extra=await run(()=>{const m=document.querySelector('main');return m.scrollWidth-m.clientWidth})
    if(extra>2)overflow.push({width,name,extra})
-   if(width===760&&name==='Graphics')await shot('compact')
+   // Let the page transition finish before the picture is taken.
+   if(width===760&&name==='Graphics'){await delay(600);await shot('compact')}
   }
  }
  assert.deepEqual(overflow,[])

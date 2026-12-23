@@ -21,8 +21,11 @@ pub(crate) fn field<'a>(text:&'a str,name:&str)->Option<&'a str>{
 pub(crate) fn parse(text:&str)->Result<Version>{
     // `flatpak info` renames the label while a newer build is known.
     let id=field(text,"Commit").or_else(||field(text,"Active commit")).unwrap_or_default().to_ascii_lowercase();
-    // Fall back to the commit when a build has no version in its metadata.
-    let version=field(text,"Version").filter(|v|plain(v)).map_or_else(||id.chars().take(12).collect(),str::to_owned);
+    // Flathub lists Sober without a version. Show the build date and a short commit instead.
+    let version=field(text,"Version").filter(|v|plain(v)).map_or_else(||{
+        let date=field(text,"Date").and_then(|d|d.split_whitespace().next()).filter(|d|d.len()==10 && plain(d));
+        date.map_or_else(||id.chars().take(12).collect(),|d|format!("{d}-{}",id.chars().take(7).collect::<String>()))
+    },str::to_owned);
     let v=Version{id,version};
     v.validate()?;
     Ok(v)
