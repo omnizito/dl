@@ -18,6 +18,12 @@
       },
       "appimage": {
         "files": {
+          "/usr/share/common-licenses": "/usr/share/common-licenses",
+          "/usr/share/doc/libxslt1.1/copyright": "/usr/share/doc/libxslt1.1/copyright",
+          "/usr/share/doc/libayatana-appindicator3-1/copyright": "/usr/share/doc/libayatana-appindicator3-1/copyright",
+          "/usr/share/doc/dconf-gsettings-backend/copyright": "/usr/share/doc/dconf-gsettings-backend/copyright",
+          "/usr/share/doc/glib-networking/copyright": "/usr/share/doc/glib-networking/copyright",
+          "/usr/share/doc/librsvg2-common/copyright": "/usr/share/doc/librsvg2-common/copyright",
           "/usr/share/doc/dl/copyright": "../LICENSE",
           "/usr/share/doc/dl/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES_LINUX.md"
         }

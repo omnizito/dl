@@ -1,6 +1,6 @@
 # How DL opens Deepwoken
 
-DL is a single-instance Windows desktop application. The frontend edits profiles, the desktop service owns durable state, and the core installs and starts a dedicated official Player. No component needs a Roblox password, session cookie, authentication ticket or game log.
+DL is a single-instance desktop application. The frontend edits profiles, the desktop service owns durable state, and the core installs and starts a dedicated Player. This page describes Windows. [Linux](#linux) lists what differs. No component needs a Roblox password, session cookie, authentication ticket or game log.
 
 ## Request path
 
@@ -65,3 +65,24 @@ On 23 December 2026 RoValra had no region data for Deepwoken's servers, so the s
 [Windows integration](desktop/src/platform.rs) writes only the quoted current executable to the launcher’s startup value. Its shortcut worker uses a COM apartment and publishes a new link without replacing an existing name. Startup opens DL. The optional shortcut requests launch.
 
 [Session recording](desktop/src/sessions.rs) samples Windows process time and peak working set every two seconds when enabled. The watcher writes the completed record after exit. PresentMon data enters only through a user-selected CSV. See [Testing](TESTING.md) for formulas and evidence limits.
+
+## Linux
+
+Linux support is in development. The UI, requests, profiles, wiki, notebook and matchmaking are shared. [lib.rs](core/src/lib.rs) selects the files in [core/src/linux](core/src/linux) and [desktop/src/linux](desktop/src/linux) in place of the Windows modules with the same names.
+
+Roblox has no Linux Player, so DL runs the Sober Flatpak (`org.vinegarhq.Sober`). Sober is closed source and unofficial.
+
+| Part | Behavior on Linux |
+| --- | --- |
+| DL home | `$XDG_DATA_HOME/DeepwokenLauncher`, normally `~/.local/share/DeepwokenLauncher`. |
+| Dedicated Player | One marked folder with mode 0700. `flatpak/` is a private Flatpak installation and `home/` is the home folder Sober sees. Shared Flatpak folders and links are rejected. |
+| Source | [Installation](core/src/linux/install.rs) allows one remote, Flathub, with commit and summary signature checks on. DL checks this again before each update lookup and verification. |
+| Verification | The deployed commit must match `current.json`, and `flatpak repair --dry-run` must report no damage. |
+| Recovery | Flatpak keeps the previous build until a new one is complete. DL has no journal of its own here. |
+| FastFlags | [Isolation](core/src/linux/isolation.rs) changes only `fflags` and `use_opengl` in the private Sober `config.json` and reads the file back. The Direct3D preference is not sent. |
+| Launch | [Launch](core/src/linux/launch.rs) runs the private copy with the same fixed links. Any running Sober, including the user's own, blocks a launch. |
+| Requests | [Transport](core/src/linux/transport.rs) uses the same fixed host list over rustls, with redirects off. |
+| Self-update | Only the AppImage replaces itself. Other copies open the release page. |
+| Wiki key | A key grab on X11. On Wayland, the desktop can run `DL --wiki`. |
+
+Programs that DL starts from the AppImage do not inherit its library paths ([host.rs](core/src/linux/host.rs)).

@@ -1,4 +1,6 @@
-# Testing DL on Windows
+# Testing DL
+
+Sections 1 to 4 cover Windows. For Linux, see [Linux checks](#5-linux-checks).
 
 Run these checks from the workspace root with the [build environment](BUILD.md). Keep the real Player and DL closed during automated tests. Only use fresh, application-owned temporary directories for installation, recovery and removal tests. Never point a test at a real Roblox installation.
 
@@ -72,7 +74,34 @@ For frame times, select the recorded session as A and use **Attach frame CSV**. 
 
 Average FPS is 1,000 divided by the mean interval. The 1% and 0.1% lows use the slowest 1% and 0.1% of intervals, rounding the count up, with at least 100 and 1,000 samples respectively. The chart keeps the maximum interval in each consecutive group, up to 300 points. The built-in tests use synthetic CSV data. A real graphics API, GPU load or FPS value cannot be inferred from the requested settings.
 
-## Results on 16 December 2026
+## 5. Linux checks
+
+Use the packages from [Build on Linux](BUILD.md#build-on-linux). The automated tests use temporary folders and never start Sober.
+
+```bash
+xvfb-run -a dbus-run-session -- cargo test --workspace --locked
+```
+
+```bash
+dbus-run-session -- cargo test --locked -p dl-core -- --ignored private_flatpak
+```
+
+```bash
+xvfb-run -a cargo test --locked -p dl-desktop -- --ignored x11_key
+```
+
+```bash
+npm run test:linux
+```
+
+- **private_flatpak** runs the real `flatpak` against a signed repository that the test creates. It covers install, update, a changed file, repair, launch, a redirected source and removal. In a container, start a system D-Bus first.
+- **x11_key** takes and releases the wiki key on a private X11 display.
+- **test:linux** drives the packaged program through WebKitGTK's WebDriver with a [stand-in for flatpak](tests/flatpak-stub.sh). Pass a path to test another copy, such as `npm run test:linux -- /usr/bin/DL` or the AppImage. Screenshots go in `verification/linux-*.png` and are not committed.
+- **production_install** contacts Flathub and downloads Sober with its runtime. It never starts Sober: `cargo test --locked -p dl-core -- --ignored --nocapture production_install`.
+
+Sign-in, joining Deepwoken, FastFlag effects, Wayland, the tray and file dialogs need a real Linux desktop with a GPU. Follow section 4 there. Compare the user's own `~/.var/app/org.vinegarhq.Sober` before and after without opening its contents.
+
+## Windows results on 16 December 2026
 
 | Scope | Observation |
 | --- | --- |

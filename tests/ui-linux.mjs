@@ -1,6 +1,7 @@
 // Exercise the packaged Linux program through WebKitGTK's own WebDriver, with a disposable
 // home folder and a stand-in for flatpak. Run it in a private display and D-Bus session:
 //   xvfb-run -a dbus-run-session -- node tests/ui-linux.mjs [path to DL]
+// Without FUSE, set APPIMAGE_EXTRACT_AND_RUN=1 to test an AppImage.
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -80,7 +81,8 @@ try{
  assert.equal(first.path,path.join(data,'Roblox'))
  assert.equal(first.status,'Not installed')
  assert.equal(first.globalKey,true)
- assert.equal(first.selfUpdate,false)
+ // Only the AppImage replaces itself. A package or a plain build opens the release page.
+ assert.equal(first.selfUpdate,exe.endsWith('.AppImage'))
  assert.notEqual(first.hardware['Total RAM'],'Unavailable')
  for(const [method,payload] of [['source','https://invalid.invalid/'],['open','/etc'],['launch',{args:['bad']}],['import','{"X":"True"}'],['program',{path:'/bin/sh'}],['backup',{import:'/etc/passwd'}],['companion','Detect'],['wiki',{search:'x'}]])
   await assert.rejects(rpc(method,payload),undefined,method)

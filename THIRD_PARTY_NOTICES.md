@@ -103,6 +103,7 @@ The alloc-stdlib and selectors packages omit the license file from their archive
 - [indexmap 2.14.2](https://crates.io/crates/indexmap/2.14.2) · Apache-2.0 OR MIT · [19](#notice-19), [73](#notice-73)
 - [infer 0.22.0](https://crates.io/crates/infer/0.22.0) · MIT · [74](#notice-74)
 - [itoa 1.0.19](https://crates.io/crates/itoa/1.0.19) · MIT OR Apache-2.0 · [18](#notice-18), [13](#notice-13)
+- [jobserver 0.1.36](https://crates.io/crates/jobserver/0.1.36) · MIT OR Apache-2.0 · [19](#notice-19), [29](#notice-29)
 - [json-patch 5.0.0](https://crates.io/crates/json-patch/5.0.0) · MIT/Apache-2.0 · [34](#notice-34), [75](#notice-75)
 - [jsonptr 0.8.2](https://crates.io/crates/jsonptr/0.8.2) · MIT OR Apache-2.0 · [76](#notice-76), [77](#notice-77)
 - [keyboard-types 0.8.3](https://crates.io/crates/keyboard-types/0.8.3) · MIT OR Apache-2.0 · [19](#notice-19), [78](#notice-78)

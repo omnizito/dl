@@ -12,7 +12,7 @@
 
 ## Download
 
-DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable build requires the Microsoft Edge WebView2 Runtime.
+DL runs on **Windows 10 and 11 x64**. Linux support is [in development](#linux) and has no release yet. Both Windows builds are unsigned. The portable build requires the Microsoft Edge WebView2 Runtime.
 
 | Download | Use it to |
 | --- | --- |
@@ -61,6 +61,18 @@ In **Profiles**, choose a preset or duplicate it to make your own. Use **Preview
 
 Preset names describe the settings they request. Performance varies with hardware, drivers, and the Roblox Player version. The FastFlags guide lists available controls and live verification results. [FastFlags guide](FASTFLAGS.md)
 
+## Linux
+
+Linux x64 support is in development. There is no Linux download yet, and DL has not been tested with the real Sober or in Deepwoken.
+
+Roblox has no Linux Player. DL runs [Sober](https://sober.vinegarhq.org), a closed-source community app that Roblox does not support. DL installs its own copy from Flathub, with separate files, settings and sign-in, and leaves any Sober you already use unchanged.
+
+- **Requirements:** Flatpak, and a distribution at least as recent as Ubuntu 24.04. The `.deb` package uses the system WebKitGTK. The AppImage carries its own.
+- **Updates:** the AppImage updates itself. With the `.deb`, DL opens the release page.
+- **Wiki key:** works on X11. On Wayland, bind a key to `DL --wiki` in your desktop settings.
+- **Not available:** Deepbind, DirectX, frame CSV files and cache cleanup.
+- **Data:** `~/.local/share/DeepwokenLauncher`.
+
 ## Screenshots
 
 | Home | FastFlag editor |
@@ -79,6 +91,6 @@ To move or remove the dedicated Player, close it and use **Settings → Roblox i
 
 ## Development
 
-DL uses Rust and Tauri 2 for the Windows application and Svelte 5 for the interface. [Build instructions](BUILD.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Contributor guide](AGENTS.md)
+DL uses Rust and Tauri 2 for the application and Svelte 5 for the interface. [Build instructions](BUILD.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Contributor guide](AGENTS.md)
 
-DL is an independent project. Roblox and Deepwoken belong to their respective owners. [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+DL is an independent project. Roblox and Deepwoken belong to their respective owners. [MIT license](LICENSE) · Third-party notices for [Windows](THIRD_PARTY_NOTICES.md) and [Linux](THIRD_PARTY_NOTICES_LINUX.md)

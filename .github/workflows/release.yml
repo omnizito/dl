@@ -1,6 +1,6 @@
-name: Windows release
+name: Release
 
-# Builds and tests DL on Windows. A version tag, or a branch commit whose message
+# Builds and tests DL on Windows and Linux. A version tag, or a branch commit whose message
 # contains [release], attaches the files to a draft release for that version.
 # A maintainer reviews the draft and publishes it by hand, which creates the tag.
 on:
@@ -10,10 +10,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -75,15 +75,113 @@ jobs:
       - name: Stage release files
         run: |
           $setup = "DL_${env:VERSION}_x64-setup.exe"
-          $files = @('target\release\DL.exe',"target\release\bundle\nsis\$setup",'LICENSE','THIRD_PARTY_NOTICES.md')
           New-Item -ItemType Directory -Path release -Force | Out-Null
-          $sums = foreach ($source in $files) {
-            $name = Split-Path -Leaf $source
-            Copy-Item -LiteralPath $source -Destination (Join-Path release $name) -Force
-            "$((Get-FileHash -LiteralPath (Join-Path release $name) -Algorithm SHA256).Hash.ToLowerInvariant())  $name"
-          }
-          Set-Content -LiteralPath release\SHA256SUMS.txt -Value $sums -Encoding Ascii
-          Get-Content release\SHA256SUMS.txt
+          Copy-Item -LiteralPath 'target\release\DL.exe',"target\release\bundle\nsis\$setup",'LICENSE','THIRD_PARTY_NOTICES.md' -Destination release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: files-windows
+          path: release/
+          if-no-files-found: error
+          retention-days: 1
+
+  linux:
+    # Both packages need at least the glibc of this image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install the Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-linux-${{ hashFiles('Cargo.lock') }}
+
+      - name: Install system and locked packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf \
+            flatpak webkit2gtk-driver xdotool xvfb dbus-x11 busybox-static gnupg
+          npm ci
+          cargo fetch --locked
+
+      - name: Dependency notices
+        run: node scripts/notices.mjs --linux --check
+      - name: Frontend build
+        run: npm run build
+      - name: Rust tests
+        run: xvfb-run -a dbus-run-session -- cargo test --workspace --locked
+      - name: Private Flatpak and X11 key tests
+        run: |
+          dbus-run-session -- cargo test --locked -p dl-core -- --ignored private_flatpak
+          xvfb-run -a cargo test --locked -p dl-desktop -- --ignored x11_key
+      - name: Linux build
+        run: npm run tauri -- build --ci -- --locked
+      - name: Packaged UI tests
+        run: |
+          version=$(node -p "require('./package.json').version")
+          sudo apt-get install -y "./target/release/bundle/deb/DL_${version}_amd64.deb"
+          npm run test:linux -- /usr/bin/DL
+          npm run test:linux -- "target/release/bundle/appimage/DL_${version}_amd64.AppImage"
+
+      - name: Upload UI test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-linux
+          path: verification/linux-*.png
+          if-no-files-found: ignore
+
+      - name: Stage release files
+        run: |
+          mkdir -p release
+          cp target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage THIRD_PARTY_NOTICES_LINUX.md release/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: files-linux
+          path: release/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: files-*
+          path: release
+          merge-multiple: true
+
+      # One list for both systems: self-update reads it from the release.
+      - name: Write the checksums
+        run: |
+          version=$(node -p "require('./package.json').version")
+          cd release
+          for name in DL.exe "DL_${version}_x64-setup.exe" "DL_${version}_amd64.deb" "DL_${version}_amd64.AppImage" LICENSE THIRD_PARTY_NOTICES.md THIRD_PARTY_NOTICES_LINUX.md; do
+            sha256sum "$name"
+          done > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          cat SHA256SUMS.txt
 
       # For trying a branch before it is released. Needs a signed-in GitHub account.
       - name: Upload the test build
@@ -98,8 +196,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "v${env:VERSION}"
+          tag="v$(node -p "require('./package.json').version")"
           # The same commit reaches main after the branch run already drafted it. Skip instead of failing.
-          gh release view $tag 2>$null
-          if ($LASTEXITCODE -eq 0) { "::notice::Release $tag already exists. Nothing to draft."; exit 0 }
-          gh release create $tag --draft --target "${{ github.sha }}" --title "DL $tag" --notes-file ".github/release-notes/$tag.md" (Get-ChildItem release | ForEach-Object FullName)
+          if gh release view "$tag" >/dev/null 2>&1; then echo "::notice::Release $tag already exists. Nothing to draft."; exit 0; fi
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "DL $tag" --notes-file ".github/release-notes/$tag.md" release/*

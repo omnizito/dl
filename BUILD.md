@@ -1,4 +1,6 @@
-# Build DL for Windows x64
+# Build DL
+
+The first sections cover Windows x64. For Linux, see [Build on Linux](#build-on-linux).
 
 Run the PowerShell commands from the workspace root. Use the checked-in `Cargo.lock`, `package-lock.json`, frontend assets and notices. No global Tauri CLI is needed.
 
@@ -73,3 +75,33 @@ Set-Content -LiteralPath 'release\SHA256SUMS.txt' -Value $sums -Encoding Ascii
 ```
 
 Distribute the notices with the portable build. Keep `release`, `dist`, `target`, dependency caches and personal test data out of source control. The checksum list identifies these specific artifacts. It does not authenticate a publisher.
+
+## Build on Linux
+
+Build on Ubuntu 24.04 x64. The packages then need that glibc version or a newer one. Use a current stable Rust toolchain and Node.js 22 or newer.
+
+```bash
+sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf flatpak webkit2gtk-driver xdotool xvfb dbus-x11 busybox-static gnupg
+```
+
+```bash
+npm ci && cargo fetch --locked
+```
+
+```bash
+npm run check && npm run build && xvfb-run -a dbus-run-session -- cargo test --workspace --locked
+```
+
+```bash
+npm run tauri -- build --ci -- --locked
+```
+
+```bash
+node scripts/notices.mjs --linux --check
+```
+
+The `.deb` and AppImage are written to `target/release/bundle`. The first AppImage build downloads Tauri's packaging tools from GitHub. Without FUSE, set `APPIMAGE_EXTRACT_AND_RUN=1`. The AppImage includes Ubuntu libraries, so [tauri.linux.conf.json](src-tauri/tauri.linux.conf.json) adds the copyright files that the packaging tool leaves out and the common license texts.
+
+## Release files
+
+The [release workflow](.github/workflows/release.yml) builds each system in its own job. A last job writes one `SHA256SUMS.txt` for all files and creates the draft. Self-update finds its file by name in the release and in that list, so keep the Windows and Linux files in the same release.
