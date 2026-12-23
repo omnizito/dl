@@ -551,7 +551,7 @@
      <section class="pane settings">
      {#if section==='General'}
       {#each general as item}{@render toggle(item[1],item[2],prefs[item[0]],v=>preference({[item[0]]:v}))}{/each}
-      {@render toggle('Better matchmaking','Let DL choose the server you join, prioritizing the shortest distance to you. Uses the public Roblox server list, RoValra for server regions and, on Auto, ipinfo.io for your approximate location. No account data is sent.',prefs.matchmaking,v=>{preference({matchmaking:v});void loadRegions()})}
+      {@render toggle('Better matchmaking','Not working for Deepwoken yet: RoValra has no region data for its servers, so Roblox still chooses. Let DL choose the server you join, prioritizing the shortest distance to you. Uses the public Roblox server list, RoValra for server regions and, on Auto, ipinfo.io for your approximate location. No account data is sent.',prefs.matchmaking,v=>{preference({matchmaking:v});void loadRegions()})}
       {#if prefs.matchmaking}
        <div class="setting"><div><strong>Preferred region</strong><p>{regionError||'Choose a region, or leave Auto for the nearest one. If it has no open server, DL uses the closest region that has one. Deepwoken can still move you to another server after the menu.'}</p></div>
         <span class="actions">{#if regionError}{@render button('Retry','RefreshCw',loadRegions)}{/if}<Select label="Preferred region" value={prefs.region} options={[...new Set(['Auto',prefs.region,...regions])]} change={v=>preference({region:v})}/></span></div>

@@ -67,6 +67,7 @@ User data is in `%LOCALAPPDATA%\DeepwokenLauncher`. See [ARCHITECTURE.md](ARCHIT
 - **Deepwoken Builder links.** `api.deepwoken.co` returned 401 (API key required) or 404 for public builds on 21 December 2026. Pasted exports and talent lists replace links. Do not bypass the key.
 - **Attributes from exports.** `Stats` was empty in the only sample, so attributes are typed by hand.
 - **Discord.** Programs start without arguments. Choose `Discord.exe`, not `Update.exe`.
+- **Better matchmaking.** Off by default and without effect in Deepwoken. On 23 December 2026 RoValra returned no region for any of the 21 public servers of place `4111023553`, so `core/src/matchmaking.rs` finds no match and Roblox chooses. The same code path works with simulated data. The server link and ipinfo.io were not tested on Windows. Most players are in other places of the game, so a region choice may only affect the menu server.
 - **Backup compatibility.** DL 0.1.7 and earlier reject settings files that contain builds.
 - **Risk presets.** Their effect in Deepwoken is unverified.
 
