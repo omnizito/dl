@@ -10,7 +10,7 @@ DL is a single-instance Windows desktop application. The frontend edits profiles
 | [Tauri host](src-tauri/src/main.rs) | Creates the main WebView, handles tray commands and secondary instances, and checks the calling window and origin. Only the exact `--launch` argument requests direct launch. |
 | [Desktop service](desktop/src/lib.rs) | Deserializes a closed set of requests, validates settings and profiles, serializes operations and supplies snapshots. Native pickers handle folder selection and frame CSV input. |
 | [Player workflow](desktop/src/player.rs) | Resolves production, coordinates recovery, installation, verification and launch, then watches the child process. |
-| [Core](core/src/lib.rs) | Enforces storage boundaries, parses manifests and ZIPs, verifies packages, generates reviewed settings and builds the fixed command. |
+| [Core](core/src/lib.rs) | Enforces storage boundaries, parses manifests and ZIPs, verifies packages, generates reviewed settings, searches for a server when asked and builds the fixed command. |
 
 The [build script](scripts/build.mjs) embeds the Svelte output, CSS, font, mark and background in one local HTML file. The host checks for the `main` window and the `tauri.localhost` origin on HTTP or HTTPS with no extra port, at `/` or `/index.html`. It denies new windows. The frontend has no generic shell, arbitrary URL, file path or launch argument command. Source links are named entries from the registry.
 
@@ -48,7 +48,19 @@ The installer may **read** a matching package under standard `Roblox\Downloads`,
 
 The optional [wiki module](core/src/wiki.rs) reads text from one more fixed host, `deepwoken.fandom.com`, only while it is turned on. The [reader](web/wiki.ts) keeps text and page titles, never remote markup. Its [key](desktop/src/hotkey.rs) uses `RegisterHotKey`, not a keyboard hook.
 
-[Isolation](core/src/isolation.rs) writes and reads back `Versions\<upload ID>\ClientSettings\ClientAppSettings.json` inside the active owned root. [Launch](core/src/launch.rs) locks the executable for reading, verifies its publisher again and checks for other Players before spawning it with its own working directory and exactly `--app --deeplink roblox://placeId=4111023553`. There is no old-build selector or automatic gameplay input.
+[Isolation](core/src/isolation.rs) writes and reads back `Versions\<upload ID>\ClientSettings\ClientAppSettings.json` inside the active owned root. [Launch](core/src/launch.rs) locks the executable for reading, verifies its publisher again and checks for other Players before spawning it with its own working directory and exactly `--app --deeplink roblox://placeId=4111023553`. When better matchmaking finds a server, the link is `roblox://experiences/start?placeId=4111023553&gameInstanceId=<server UUID>` instead. There is no old-build selector or automatic gameplay input.
+
+[Better matchmaking](core/src/matchmaking.rs) is optional and off by default. After verification and before launch, it uses three more fixed hosts, contacted only while it is on:
+
+| Host | Use |
+| --- | --- |
+| `games.roblox.com` | Public list of open servers, up to eight pages. |
+| `apis.rovalra.com` | Community service. Supplies the region list for the picker and the datacenter of each listed server. |
+| `ipinfo.io` | Approximate location of the connection, only when the region is **Auto**. |
+
+The search ranks servers by free places, then by distance from the chosen region or from the approximate location, then by player count. It starts no new page or region lookup after 20 seconds and keeps the best server found. If the chosen region has none, the nearest region with an open server is used. The saved region name is only compared with the region list and never sent. The server ID must be a plain UUID before it reaches the launch link. No request carries account data. Cancelling stops the launch. Any other failure starts the Player with the normal link, and Roblox chooses the server.
+
+On 23 December 2026 RoValra had no region data for Deepwoken's servers, so the search finds no match there. Joining a chosen server is untested on Windows, and Deepwoken can move the player to another server after the menu.
 
 [Windows integration](desktop/src/platform.rs) writes only the quoted current executable to the launcher’s startup value. Its shortcut worker uses a COM apartment and publishes a new link without replacing an existing name. Startup opens DL. The optional shortcut requests launch.
 

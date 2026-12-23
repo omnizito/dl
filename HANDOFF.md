@@ -82,9 +82,8 @@ User data is in `%LOCALAPPDATA%\DeepwokenLauncher`. See [ARCHITECTURE.md](ARCHIT
 
 1. Ask the user how the wiki key and **Compare** behaved in game, and fix what failed.
 2. Run the pending Windows checks above, starting with the 0.1.8 to 0.1.9 self-update and both matchmaking launches.
-3. Check again whether RoValra has Deepwoken regions (ignored test `live_matchmaking`, or `/v1/servers/counts`). If so, remove the warning in `web/App.svelte`. If not, the user may still choose to remove the feature.
-4. Add matchmaking and its three hosts to `ARCHITECTURE.md`, which does not mention them yet.
-5. Wait for the user to choose the next module. Suggested first: saved characters from exports, with a view of what changed since the last one. Wiki favorites would fit the same release. Other ideas offered: equipment summary, talent requirements, quick notes, timers and a session journal. None is approved.
+3. Check again whether RoValra has Deepwoken regions (ignored test `live_matchmaking`, or `/v1/servers/counts`). If so, remove the warnings in `web/App.svelte` and `ARCHITECTURE.md`. If not, the user may still choose to remove the feature.
+4. Wait for the user to choose the next module. Suggested first: saved characters from exports, with a view of what changed since the last one. Wiki favorites would fit the same release. Other ideas offered: equipment summary, talent requirements, quick notes, timers and a session journal. None is approved.
 
 The user dropped progress checklists. Do not add them back unless asked.
 
