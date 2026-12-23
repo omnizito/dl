@@ -1,6 +1,6 @@
 # DL handoff
 
-Updated 23 December 2026. Latest release: **v0.1.9** (`6ddb7f0`, Windows only). Linux support is in progress on branch `claude/sweet-ride-z0hlo7` (it contains the earlier `claude/beautiful-dirac-qvcba2`), not merged or released.
+Updated 23 December 2026. Latest release: **v0.1.10**, drafted from `claude/sweet-ride-z0hlo7` and merged to `main`. The user publishes the draft by hand. It is the first release with Linux files, marked experimental.
 
 ## Objectives and current state
 
@@ -11,9 +11,9 @@ DL is an open-source launcher for Deepwoken (place `4111023553`) with separate F
 
 ## Completed
 
-**Windows (v0.1.9):** Player install, update, verify, repair and launch; FastFlag editor, presets and share codes; self-update; settings backup; wiki with a global key; build notebook and **Compare**; companion programs. Better matchmaking ships off by default and has no effect yet.
+**Windows:** Player install, update, verify, repair and launch; FastFlag editor, presets and share codes; self-update; settings backup; wiki with a global key; build notebook and **Compare**; companion programs. Better matchmaking ships off by default and has no effect yet.
 
-**Linux (branch):**
+**Linux:**
 
 - Private Sober install, update, verify, repair, launch and removal through Flatpak.
 - HTTPS transport, storage rules, hardware report, CPU/RAM recording, login entry, applications menu entry, X11 wiki key, `DL --wiki` for Wayland, AppImage self-update.
@@ -34,7 +34,7 @@ DL is an open-source launcher for Deepwoken (place `4111023553`) with separate F
 
 - Start Sober for real: sign-in, join, FastFlags, server link.
 - Test AppImage self-update, Wayland, tray, file dialogs, clipboard and NVIDIA on a real desktop.
-- Set the version and release notes when the user asks for a release, and replace the README notice that Linux has no download.
+- Remove the experimental wording in README, ARCHITECTURE and the release notes once a real launch works.
 
 **Windows, not confirmed on a real PC**
 
@@ -88,8 +88,8 @@ User data: `%LOCALAPPDATA%\DeepwokenLauncher` or `~/.local/share/DeepwokenLaunch
 
 ## Next steps
 
-1. Ask the user to try the Linux files from `DL-test-build` on a Linux PC with a GPU: install, sign-in, a Deepwoken launch, then a visible texture change.
-2. Fix what fails, then ask whether to merge and release.
+1. Ask the user to try the Linux files from v0.1.10 on a Linux PC with a GPU: install, sign-in, a Deepwoken launch, then a visible texture change.
+2. Fix what fails, then ask whether to release.
 3. Continue the Windows checks above.
 4. No new module is approved. Suggested first: saved characters from exports.
 

@@ -3,22 +3,24 @@
 
   <h1>DL · Deepwoken Launcher</h1>
 
-  <p>A Windows launcher for Deepwoken with a dedicated Roblox Player and per-profile graphics settings.</p>
+  <p>A Windows and experimental Linux launcher for Deepwoken with a dedicated Roblox Player and per-profile graphics settings.</p>
 
-  <p><a href="https://github.com/omnizito/dl/releases/latest"><strong>Download for Windows</strong></a> · <a href="FASTFLAGS.md">FastFlags guide</a> · <a href="BUILD.md">Build from source</a></p>
+  <p><a href="https://github.com/omnizito/dl/releases/latest"><strong>Download</strong></a> · <a href="FASTFLAGS.md">FastFlags guide</a> · <a href="BUILD.md">Build from source</a></p>
 
   <img src="assets/deepwoken.webp" width="800" alt="Official Deepwoken thumbnail by SudoMesh: two travelers above a ruined city in the snow">
 </div>
 
 ## Download
 
-DL runs on **Windows 10 and 11 x64**. Linux support is [in development](#linux) and has no release yet. Both Windows builds are unsigned. The portable build requires the Microsoft Edge WebView2 Runtime.
+DL runs on **Windows 10 and 11 x64**. **Linux x64** support is [experimental](#linux). All builds are unsigned. The portable Windows build requires the Microsoft Edge WebView2 Runtime.
 
 | Download | Use it to |
 | --- | --- |
-| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.9/DL_0.1.9_x64-setup.exe) | Install DL for the current Windows user. |
-| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.9/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
-| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.9/SHA256SUMS.txt) | Verify the downloaded files. |
+| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.10/DL_0.1.10_x64-setup.exe) | Install DL for the current Windows user. |
+| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.10/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
+| [Linux AppImage](https://github.com/omnizito/dl/releases/download/v0.1.10/DL_0.1.10_amd64.AppImage) | Run DL on Linux without installing it. Experimental. |
+| [Linux .deb package](https://github.com/omnizito/dl/releases/download/v0.1.10/DL_0.1.10_amd64.deb) | Install DL on Ubuntu 24.04 or a compatible newer system. Experimental. |
+| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.10/SHA256SUMS.txt) | Verify the downloaded files. |
 
 ## Get started
 
@@ -63,7 +65,7 @@ Preset names describe the settings they request. Performance varies with hardwar
 
 ## Linux
 
-Linux x64 support is in development. There is no Linux download yet, and DL has not started Sober or joined Deepwoken on a real PC.
+Linux x64 support is experimental. Installing and verifying Sober has been tested. Starting it, signing in and joining Deepwoken have not.
 
 Roblox has no Linux Player. DL runs [Sober](https://sober.vinegarhq.org), a closed-source community app that Roblox does not support. DL installs its own copy from Flathub, with separate files, settings and sign-in, and leaves any Sober you already use unchanged.
 

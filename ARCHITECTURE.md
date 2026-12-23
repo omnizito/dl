@@ -68,7 +68,7 @@ On 23 December 2026 RoValra had no region data for Deepwoken's servers, so the s
 
 ## Linux
 
-Linux support is in development. The UI, requests, profiles, wiki, notebook and matchmaking are shared. [lib.rs](core/src/lib.rs) selects the files in [core/src/linux](core/src/linux) and [desktop/src/linux](desktop/src/linux) in place of the Windows modules with the same names.
+Linux support is experimental: starting Sober and joining Deepwoken are untested. The UI, requests, profiles, wiki, notebook and matchmaking are shared. [lib.rs](core/src/lib.rs) selects the files in [core/src/linux](core/src/linux) and [desktop/src/linux](desktop/src/linux) in place of the Windows modules with the same names.
 
 Roblox has no Linux Player, so DL runs the Sober Flatpak (`org.vinegarhq.Sober`). Sober is closed source and unofficial.
 
