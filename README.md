@@ -16,9 +16,9 @@ DL runs on **Windows 10 and 11 x64**. Both builds are unsigned. The portable bui
 
 | Download | Use it to |
 | --- | --- |
-| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.8/DL_0.1.8_x64-setup.exe) | Install DL for the current Windows user. |
-| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.8/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
-| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.8/SHA256SUMS.txt) | Verify the downloaded files. |
+| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.9/DL_0.1.9_x64-setup.exe) | Install DL for the current Windows user. |
+| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.9/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
+| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.9/SHA256SUMS.txt) | Verify the downloaded files. |
 
 ## Get started
 

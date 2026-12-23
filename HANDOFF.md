@@ -1,12 +1,12 @@
 # DL handoff
 
-Updated 22 December 2026. Latest release: **v0.1.8**, commit `473e04b` on `main`.
+Updated 23 December 2026. Latest release: **v0.1.9**.
 
 ## Objectives and current state
 
 DL is an open-source Windows 10/11 x64 launcher for Deepwoken (place `4111023553`). It runs the official Roblox Player from its own installation, with separate FastFlag profiles, and adds tools for players. Stack: Tauri 2, Rust, Svelte 5 and strict TypeScript.
 
-v0.1.8 is published. Rust tests and the Windows build pass in GitHub Actions. No feature is half-finished.
+v0.1.9 is drafted by GitHub Actions and published by the user. Better matchmaking is included but has no effect in Deepwoken yet. See Known problems.
 
 ## Completed
 
