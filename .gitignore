@@ -8,4 +8,5 @@ release/
 *.pdb
 verification/*.html
 verification/failure.png
+verification/linux-*.png
 src-tauri/gen/

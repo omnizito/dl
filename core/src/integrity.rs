@@ -20,6 +20,7 @@ pub fn digest(p:&Path,md5:bool,cancel:&AtomicBool)->Result<String>{
     ensure!(unsafe{BCryptFinishHash(hash.0,sum.as_mut_ptr(),sum.len() as u32,0)}==0,"Digest failed");
     Ok(sum.iter().map(|b|format!("{b:02x}")).collect())
 }
+pub fn sha256(p:&Path,cancel:&AtomicBool)->Result<String>{digest(p,false,cancel)}
 pub fn publisher(exe:&Path)->Result<()>{
     safe(exe)?;let name=wide(exe);
     let mut file=WINTRUST_FILE_INFO{cbStruct:size_of::<WINTRUST_FILE_INFO>() as _,pcwszFilePath:name.as_ptr(),..Default::default()};

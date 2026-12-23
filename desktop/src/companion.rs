@@ -1,10 +1,12 @@
 //! Optional Deepbind companion. Its path comes only from a native file dialog or a fixed
 //! install location, never from IPC. DL starts it without arguments and never changes it.
 use anyhow::{Context,Result,ensure};
+use crate::platform;
 use dl_core::{launch,storage};
 use std::path::{Path,PathBuf};
 
 pub fn accepted(path:&Path)->Result<()>{
+    ensure!(cfg!(windows),"Deepbind is only available on Windows");
     ensure!(path.is_absolute(),"Use an absolute local path");
     let name=path.file_name().and_then(|n|n.to_str()).context("Unsupported file name")?.to_ascii_lowercase();
     ensure!(name.starts_with("deepbind") && name.ends_with(".exe"),"Choose the Deepbind program (Deepbind*.exe)");
@@ -14,6 +16,7 @@ pub fn accepted(path:&Path)->Result<()>{
 
 /// Look for Deepbind in the usual per-user and per-machine install folders.
 pub fn detect()->Option<PathBuf>{
+    if !cfg!(windows){return None}
     let mut roots=Vec::new();
     if let Ok(local)=storage::local(){roots.push(local.join("Programs"));roots.push(local);}
     for var in ["ProgramFiles","ProgramFiles(x86)"]{
@@ -27,6 +30,7 @@ pub fn detect()->Option<PathBuf>{
 }
 
 pub fn choose()->Result<Option<PathBuf>>{
+    ensure!(cfg!(windows),"Deepbind is only available on Windows");
     let mut dialog=rfd::FileDialog::new().set_title("Choose the Deepbind program").add_filter("Deepbind",&["exe"]);
     if let Some(found)=detect().as_deref().and_then(Path::parent){dialog=dialog.set_directory(found)}
     let Some(path)=dialog.pick_file() else {return Ok(None)};
@@ -40,22 +44,23 @@ pub const PROGRAM_LIMIT:usize=8;
 pub fn accepted_program(path:&Path)->Result<()>{
     ensure!(path.is_absolute(),"Use an absolute local path");
     let name=path.file_name().and_then(|n|n.to_str()).context("Unsupported file name")?;
-    ensure!(name.to_ascii_lowercase().ends_with(".exe"),"Choose a program (.exe)");
+    platform::accepted_program(path,name)?;
     ensure!(!launch::is_player(name),"Roblox Player files cannot be added. DL starts the dedicated Player itself.");
-    ensure!(std::env::current_exe().map_or(true,|me|me!=path),"DL cannot open itself");
+    ensure!(platform::program().map_or(true,|me|me!=path),"DL cannot open itself");
     ensure!(path.is_file(),"The program {name} was not found. Choose it again in Settings.");
     Ok(())
 }
 pub fn choose_program()->Result<Option<PathBuf>>{
-    let Some(path)=rfd::FileDialog::new().set_title("Choose a program to open with Deepwoken").add_filter("Programs",&["exe"]).pick_file() else {return Ok(None)};
+    let dialog=rfd::FileDialog::new().set_title("Choose a program to open with Deepwoken");
+    let dialog=if cfg!(windows){dialog.add_filter("Programs",&["exe"])}else{dialog};
+    let Some(path)=dialog.pick_file() else {return Ok(None)};
     accepted_program(&path)?;
     Ok(Some(path))
 }
 /// Start a program unless a process with the same file name is running. Returns false when it was already open.
 pub fn open_program(path:&Path)->Result<bool>{
     accepted_program(path)?;
-    let name=path.file_name().and_then(|n|n.to_str()).context("Unsupported file name")?;
-    if launch::any_process(|running|running.eq_ignore_ascii_case(name))?{return Ok(false)}
+    if launch::running(path)?{return Ok(false)}
     crate::platform::run(path)?;
     Ok(true)
 }
@@ -63,8 +68,7 @@ pub fn open_program(path:&Path)->Result<bool>{
 /// Start Deepbind unless it is already running. Returns false when it was already open.
 pub fn open(path:&Path)->Result<bool>{
     accepted(path)?;
-    let name=path.file_name().and_then(|n|n.to_str()).context("Unsupported file name")?;
-    if launch::any_process(|running|running.eq_ignore_ascii_case(name))?{return Ok(false)}
+    if launch::running(path)?{return Ok(false)}
     crate::platform::run(path)?;
     Ok(true)
 }

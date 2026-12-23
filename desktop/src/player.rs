@@ -1,5 +1,5 @@
 use super::*;
-use dl_core::{download::{Download,state as progress},install::check_cancel,isolation,launch,matchmaking,version};
+use dl_core::{download::{Download,state as progress},install::check_cancel,isolation,launch,matchmaking};
 use std::process::Child;
 
 impl Launcher {
@@ -42,7 +42,14 @@ impl Launcher {
             return Ok(json!("Verified the signed Player and installed files"))
         }
         progress(notify,"Checking for updates");
-        let latest=version::latest().context("Could not check the current production version")?;
+        // The private source on Linux exists only after the first installation step.
+        #[cfg(target_os="linux")]
+        if !dl.is_owned(){
+            if matches!(request,Auto){return Ok(Value::Null)}
+            ensure!(!matches!(request,Check),"Install the dedicated Player first. DL checks Flathub from its own folder.");
+            dl.prepare()?;
+        }
+        let latest=dl.latest(&self.cancel).context("Could not check the current production version")?;
         self.state().latest=Some(latest.clone());
         check_cancel(&self.cancel)?;
         if matches!(request,Check){return Ok(json!(format!("Latest production version · {}",latest.version)))}
@@ -81,7 +88,7 @@ impl Launcher {
         };
         if !replace {
             self.verify(&dl,&latest,&emit)?;
-            ensure!(version::latest()?==latest,"Roblox published an update. Retry to get the current release.");
+            ensure!(dl.latest(&self.cancel)?==latest,"Roblox published an update. Retry to get the current release.");
         }
         check_cancel(&self.cancel)?;
         // Optional. Without a match, Roblox chooses the server as usual.

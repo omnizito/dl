@@ -18,6 +18,9 @@ fn code(key:&str)->Option<(u32,u32)>{
 }
 pub fn accepted(key:&str)->bool{key=="Off" || code(key).is_some()}
 
+/// Windows always supports a system-wide key.
+pub fn available()->bool{true}
+
 /// Called once by the window host with what the key should do.
 pub fn on_hotkey(action:impl Fn()+Send+Sync+'static){let _=ACTION.set(Arc::new(action));}
 

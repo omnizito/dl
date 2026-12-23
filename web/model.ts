@@ -12,11 +12,11 @@ export type Preferences = {
 export type Session = {time:number,pid:number,profile:string,api:string,version:string,duration:number,cpu:number|null,ram:number|null,flags:Flags,frames:number[],fps:number|null,low:number|null,lowPointOne:number|null}
 export type Snapshot={
  library:Library,settings:Preferences,builtins:Profile[],path:string,custom:boolean,version:string,installed:string|null,latest:string|null,standard:string|null,
- status:string,hardware:Record<string,string>,log:string[],sessions:Session[],blocked:string[],checked:number|null,running:boolean,warning:string|null,appUpdates:boolean,deepbind:string|null,appUpdate:string|null,programs:{path:string,name:string,enabled:boolean}[]
+ status:string,hardware:Record<string,string>,log:string[],sessions:Session[],blocked:string[],checked:number|null,running:boolean,warning:string|null,appUpdates:boolean,platform:string,globalKey:boolean,selfUpdate:boolean,deepbind:string|null,appUpdate:string|null,programs:{path:string,name:string,enabled:boolean}[]
 }
 export type Progress={phase:string,done?:number,total?:number,name?:string,speed?:number,attempt?:number,ended?:boolean,auto?:boolean,wiki?:boolean,error?:string|null}
 export async function subscribe(receive:(event:Progress)=>void){
- if(!isTauri())throw Error('Open DL from the Windows application to connect to the launcher.')
+ if(!isTauri())throw Error('Open the DL application to connect to the launcher.')
  await invoke('subscribe',{events:new Channel<Progress>(receive)})
 }
 export async function rpc<T=unknown>(method:string,payload:unknown=null):Promise<T>{

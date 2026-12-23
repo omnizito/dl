@@ -81,6 +81,7 @@ fn settings_backup_round_trip_drops_missing_programs()->Result<()>{
     let dir=tempfile::tempdir()?;
     let program=dir.path().join("Helper.exe");
     std::fs::write(&program,"")?;
+    platform::executable(&program)?;
     let mut source=Config::default();
     source.settings.seen="0.1.0".into();
     source.settings.tray=true;

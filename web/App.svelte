@@ -34,6 +34,7 @@
  let original=$derived(snap?.library.profiles.find(p=>p.name===snap?.library.active))
  let names=$derived(snap?.library.profiles.map(p=>p.name)??[])
  let prefs=$derived(snap?.settings)
+ let linux=$derived(snap?.platform==='linux')
  let status=$derived(progress?.phase||(snap?.running?'Dedicated Player running':snap?.status??'Not installed'))
  let dirty=$derived(!equal(draft,original?.flags??{}))
  let quiet=$derived(prefs?.performance||prefs?.motion||hidden||snap?.running)
@@ -108,7 +109,7 @@
     if(busy)progress=v
  }
  onMount(()=>{void start()})
- function reason(g:Group){return g.reason||(g.ids.some(id=>snap?.blocked.includes(id))?'Missing from the last successful allowlist check.':'')}
+ function reason(g:Group){return g.reason||(linux&&g.key==='dx'?'Direct3D is not available on Linux. The preference stays in the profile for Windows.':'')||(g.ids.some(id=>snap?.blocked.includes(id))?'Missing from the last successful allowlist check.':'')}
  function set(g:Group,n:number){if(n<0||!reason(g))draft=update(g,draft,n)}
  function setFlag(id:string,value:string){const next={...draft};if(value==='')delete next[id];else next[id]=value.trim();draft=next}
  function removeFlags(ids:string[]){const next={...draft};for(const id of ids)delete next[id];draft=next}
@@ -249,13 +250,13 @@
    if(e.ctrlKey&&e.key==='s'&&dirty){e.preventDefault();saveDraft()}
    if(e.altKey&&/^[1-9]$/.test(e.key)){e.preventDefault();go(order[+e.key-1])}
  }
- const general=[
-  ['startup','Launch on Windows startup','Open DL when you sign in to Windows.'],
-  ['tray','Minimize to tray','Hide DL in the notification area after launch or when minimized.'],
+ const general=$derived([
+  ['startup',linux?'Launch at login':'Launch on Windows startup',linux?'Open DL when you sign in to your desktop.':'Open DL when you sign in to Windows.'],
+  ['tray','Minimize to tray',linux?'Hide DL in the tray after launch or when minimized. Some desktops, such as GNOME, need a tray extension. Opening DL again always brings it back.':'Hide DL in the notification area after launch or when minimized.'],
   ['close','Close after launching','Keep the Player open and exit DL. Disables session recording.'],
   ['remember','Remember last profile','Use the last selected profile instead of the default on startup.'],
   ['notifications','Notifications','Show in-app confirmations. Errors always appear.']
- ] as const
+ ] as const)
  const visual=[
   ['opaque','Reduce transparency','Use solid navigation and content surfaces.'],
   ['motion','Reduce motion','Disable transitions and pointer reflections.'],
@@ -410,7 +411,7 @@
         {snap.running?'Player running':busy?'Working…':'Launch Deepwoken'}
        </button>
        <div class="launch-with"><Select label="Launch with another profile" value="Launch with…" options={names.filter(n=>n!==original.name)} change={v=>command('launchAs',v)} disabled={busy||snap.running}/></div>
-       {#if !snap.installed}<small>Installs the dedicated Player on first launch</small>
+       {#if !snap.installed}<small>{linux?'Installs a private copy of Sober on first launch':'Installs the dedicated Player on first launch'}</small>
        {:else if snap.running}<small>Join status unavailable · Check the Player</small>
        {:else if (prefs.deepbind&&snap.deepbind)||snap.programs.some(p=>p.enabled)}<small>Opens with Deepwoken · {[...(prefs.deepbind&&snap.deepbind?['Deepbind']:[]),...snap.programs.filter(p=>p.enabled).map(p=>p.name)].join(', ')}</small>{/if}
       </div>
@@ -427,8 +428,8 @@
       <section class="pane info">
        <div class="head"><h3><Icon name="Box" size={19}/>Dedicated client</h3>{@render mini('Check for Roblox updates','RefreshCw',()=>command('check'),busy)}</div>
        <div class="line"><span>Status</span><b class="status" class:ready={!!snap.installed&&snap.status==='Ready'}><i></i>{status}</b></div>
-       {@render row('Installed version',snap.installed??'Not installed')}
-       {@render row('Latest version',snap.latest??'Not checked')}
+       {@render row(linux?'Installed Sober':'Installed version',snap.installed??'Not installed')}
+       {@render row(linux?'Latest Sober':'Latest version',snap.latest??'Not checked')}
       </section>
       <section class="pane info">
        <div class="head"><h3><Icon name="Cpu" size={19}/>System</h3>{@render mini('View diagnostics','ArrowUpRight',()=>go(5))}</div>
@@ -495,7 +496,7 @@
     {:else if page===2}
      <div class="head"><h3>Rendering API</h3>{@render button('Restore Defaults','RotateCcw',()=>ask('Reset all overrides?',()=>draft={}))}</div>
      <p class="note">Requested · {api(draft)} &nbsp; / &nbsp; Detected · Unavailable</p>
-     {#each renderers as r}
+     {#each renderers.filter(r=>!linux||!r.label.startsWith('DirectX')) as r}
       {@const unavailable=r.group?reason(r.group):''}
       {@const disabled=r.status==='Unsupported'||!!unavailable}
       <button class="pane renderer" class:chosen={api(draft)===r.label} aria-pressed={api(draft)===r.label} {disabled} onclick={()=>draft=selectRenderer(draft,r.group)}>
@@ -556,16 +557,18 @@
        <div class="setting"><div><strong>Preferred region</strong><p>{regionError||'Choose a region, or leave Auto for the nearest one. If it has no open server, DL uses the closest region that has one. Deepwoken can still move you to another server after the menu.'}</p></div>
         <span class="actions">{#if regionError}{@render button('Retry','RefreshCw',loadRegions)}{/if}<Select label="Preferred region" value={prefs.region} options={[...new Set(['Auto',prefs.region,...regions])]} change={v=>preference({region:v})}/></span></div>
       {/if}
+      {#if !linux}
       {@render toggle('Open Deepbind with Deepwoken',snap.deepbind?'Start Deepbind after the dedicated Player launches. Skipped if it is already running.':'Find or choose the Deepbind program below first.',prefs.deepbind,v=>preference({deepbind:v}),!snap.deepbind)}
       <div class="setting stack"><strong>Deepbind program</strong><code>{snap.deepbind??'Not set'}</code>
        <div class="actions wrap">{@render button('Find Deepbind','Search',()=>command('companion','Detect'),busy)}{@render button('Choose file','FolderOpen',()=>command('companion','Choose'),busy)}{#if snap.deepbind}{@render button('Remove','X',()=>command('companion','Clear'),busy)}{/if}</div></div>
+      {/if}
       <div class="setting stack"><strong>Other programs to open with Deepwoken</strong><p>Add programs such as Discord or OBS. They start after the Player, unless already running. Roblox Player files cannot be added. Up to 8.</p>
        {#each snap.programs as prog,i}
         <div class="program"><Switch label={'Open '+prog.name+' with Deepwoken'} checked={prog.enabled} change={v=>command('program',{enable:[i,v]})} disabled={busy}/><div class="min-w-0"><b>{prog.name}</b><code title={prog.path}>{prog.path}</code></div>{@render mini('Remove '+prog.name,'Trash2',()=>command('program',{remove:i}),busy)}</div>
        {/each}
        <div class="actions">{@render button('Add program','Plus',()=>command('program','add'),busy||snap.programs.length>=8)}</div></div>
-      <div class="setting stack"><strong>DL updates</strong><p>{snap.appUpdate?`DL ${snap.appUpdate} is available. You have ${snap.version}.`:`DL ${snap.version}. Checks the project’s GitHub releases.`} The download is verified against the release checksums. The installed version runs the new installer. The portable DL.exe replaces itself and restarts.</p>
-       <div class="actions wrap">{@render button('Check for updates','RefreshCw',()=>command('appUpdate','Check'),busy)}{#if snap.appUpdate}{@render button('Install DL '+snap.appUpdate,'Download',()=>ask('Update DL?',updateDL),busy||snap.running,'accent')}{/if}</div></div>
+      <div class="setting stack"><strong>DL updates</strong><p>{snap.appUpdate?`DL ${snap.appUpdate} is available. You have ${snap.version}.`:`DL ${snap.version}. Checks the project’s GitHub releases.`} {linux?(snap.selfUpdate?'The download is verified against the release checksums. The AppImage replaces itself and restarts.':'This copy came from a package, so DL opens the release page for the new one.'):'The download is verified against the release checksums. The installed version runs the new installer. The portable DL.exe replaces itself and restarts.'}</p>
+       <div class="actions wrap">{@render button('Check for updates','RefreshCw',()=>command('appUpdate','Check'),busy)}{#if snap.appUpdate}{@render button((linux&&!snap.selfUpdate?'Get DL ':'Install DL ')+snap.appUpdate,'Download',()=>linux&&!snap!.selfUpdate?void updateDL():ask('Update DL?',updateDL),busy||snap.running,'accent')}{/if}</div></div>
       {@render toggle('Check for DL updates on startup','Ask GitHub for the latest DL release each time DL opens. Nothing is installed without your confirmation.',prefs.dlUpdates,v=>preference({dlUpdates:v}))}
      {:else if section==='Appearance'}
       <div class="setting"><strong>Theme</strong><Select label="Theme" value={prefs.theme} options={appearance} change={v=>preference({theme:v as Preferences['theme']})}/></div>
@@ -586,15 +589,15 @@
       {@render button('Verify files','ShieldCheck',()=>command('verify'),busy||!snap.installed)}
       {@render button('Repair','RotateCcw',()=>command('repair'),busy||snap.running)}
       {@render button('Uninstall','Trash2',()=>ask('Uninstall dedicated Player?',()=>command('uninstall')),busy||snap.running||snap.status==='Not installed','danger')}</div></div>
-      <div class="setting"><div><strong>Clean cache</strong><p>{cache?cache.items?`${bytes(cache.bytes)} in ${cache.items} item${cache.items===1?'':'s'}: downloaded Player packages, DL installers and older or unfinished Player builds.`:'Nothing to clean.':'Downloaded Player packages, DL installers and older or unfinished Player builds.'} The current build, your profiles and the standard Roblox folders are kept.</p></div>{@render button('Clean cache','Eraser',()=>ask('Clean cache?',cleanCache),busy||snap.running||!cache?.items)}</div>
-      <p>DL keeps separate binaries and local overrides. Roblox may share sign-in, caches and in-game settings across installations.</p>
+      {#if !linux}<div class="setting"><div><strong>Clean cache</strong><p>{cache?cache.items?`${bytes(cache.bytes)} in ${cache.items} item${cache.items===1?'':'s'}: downloaded Player packages, DL installers and older or unfinished Player builds.`:'Nothing to clean.':'Downloaded Player packages, DL installers and older or unfinished Player builds.'} The current build, your profiles and the standard Roblox folders are kept.</p></div>{@render button('Clean cache','Eraser',()=>ask('Clean cache?',cleanCache),busy||snap.running||!cache?.items)}</div>{/if}
+      <p>{linux?'Roblox has no Linux Player. DL runs Sober, a closed-source community app that Roblox does not support, from Flathub. This private copy has its own files, settings and sign-in, separate from any Sober you already use. Sober downloads Roblox itself and keeps it up to date.':'DL keeps separate binaries and local overrides. Roblox may share sign-in, caches and in-game settings across installations.'}</p>
      {:else}
       <div class="setting"><div><strong>FastFlag compatibility</strong><p>Only removes support when an identifier disappears from the official list.</p></div>{@render button('Recheck','RefreshCw',()=>command('recheck'),busy)}</div>
       {#each ['Configuration','Installation','Logs','Exports'] as location}
        <div class="setting"><strong>{location} folder</strong>{@render button('Open','FolderOpen',()=>command('open',location),busy||location==='Installation'&&!snap.installed)}</div>
       {/each}
-      <div class="setting"><div><strong>DL settings backup</strong><p>Profiles, preferences, builds, Deepbind and other programs in one file, for another PC or a reinstall. The Player location stays with each PC.</p></div><div class="actions">{@render button('Export','Upload',()=>command('backup','Export'),busy)}{@render button('Import','Download',()=>ask('Import DL settings?',importSettings),busy||dirty)}</div></div>
-      <div class="setting"><strong>Deepwoken desktop shortcut</strong>{@render button('Create shortcut','ArrowUpRight',()=>command('shortcut'),busy)}</div>
+      <div class="setting"><div><strong>DL settings backup</strong><p>Profiles, preferences, builds{linux?'':', Deepbind'} and other programs in one file, for another PC or a reinstall. The Player location stays with each PC.</p></div><div class="actions">{@render button('Export','Upload',()=>command('backup','Export'),busy)}{@render button('Import','Download',()=>ask('Import DL settings?',importSettings),busy||dirty)}</div></div>
+      <div class="setting"><strong>{linux?'Deepwoken in the applications menu':'Deepwoken desktop shortcut'}</strong>{@render button('Create shortcut','ArrowUpRight',()=>command('shortcut'),busy)}</div>
       <div class="setting"><div><strong>Reset DL settings</strong><p>Keep profiles, installation and benchmarks.</p></div>{@render button('Reset settings','RotateCcw',()=>ask('Reset DL settings?',()=>command('reset')),busy,'danger')}</div>
      {/if}
      </section>
@@ -625,9 +628,9 @@
    {:else if modal==='Import FastFlags'}
     <label>JSON or single lines<textarea required rows="9" spellcheck="false" placeholder={'{"FFlagDebugSkyGray": "True"}\nDFFlagDebugPauseVoxelizer=True'} bind:value={input}></textarea></label>
     <p>Imported flags are added to the current draft. Existing values with the same name are replaced.</p>
-   {:else if modal==='Configuration preview'}<pre>{JSON.stringify(draft,null,2)}</pre><p>ClientSettings / ClientAppSettings.json</p>
-   {:else if modal==='Uninstall dedicated Player?'}<p>Remove the managed Player files under {snap?.path}. Your profiles and standard Roblox installation stay in place.</p>
-   {:else if modal==='Update DL?'}<p>DL downloads version {snap?.appUpdate} from GitHub and checks it against the published checksums. The installed version then starts the installer and closes. The portable DL.exe replaces itself, keeps the previous copy as DL.exe.old until the next start, and restarts. Your profiles and settings stay in place.</p>
+   {:else if modal==='Configuration preview'}<pre>{JSON.stringify(draft,null,2)}</pre><p>{linux?'Sober config.json · fflags':'ClientSettings / ClientAppSettings.json'}</p>
+   {:else if modal==='Uninstall dedicated Player?'}<p>{linux?`Remove the private Sober under ${snap?.path}, including its sign-in and settings. You sign in again after the next install. Your profiles and your own Sober stay in place.`:`Remove the managed Player files under ${snap?.path}. Your profiles and standard Roblox installation stay in place.`}</p>
+   {:else if modal==='Update DL?'}<p>DL downloads version {snap?.appUpdate} from GitHub and checks it against the published checksums. {linux?'The AppImage replaces itself, keeps the previous copy with an .old ending until the next start, and restarts.':'The installed version then starts the installer and closes. The portable DL.exe replaces itself, keeps the previous copy as DL.exe.old until the next start, and restarts.'} Your profiles and settings stay in place.</p>
    {:else if modal==='Clean cache?'}<p>Delete {cache?bytes(cache.bytes):'the'} cached files DL downloaded or left behind. The installed Player keeps working. A later repair or update downloads packages again.</p>
    {:else if modal==='Import DL settings?'}<p>Choose a DL settings file. It replaces your profiles, preferences, companion programs and, if the file has them, your builds. DL saves your current settings in Exports first. Programs not found on this PC are skipped.</p>
    {:else if modal==='Replace Custom?'}<p>Default is protected. Saving will replace your existing Custom overrides.</p>

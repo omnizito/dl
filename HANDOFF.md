@@ -1,101 +1,111 @@
 # DL handoff
 
-Updated 23 December 2026. Latest release: **v0.1.9**, commit `6ddb7f0` on `main`.
+Updated 23 December 2026. Latest release: **v0.1.9** (`6ddb7f0`, Windows only). Linux support is in progress on branch `claude/beautiful-dirac-qvcba2`, not merged or released.
 
 ## Objectives and current state
 
-DL is an open-source Windows 10/11 x64 launcher for Deepwoken (place `4111023553`). It runs the official Roblox Player from its own installation, with separate FastFlag profiles, and adds tools for players. Stack: Tauri 2, Rust, Svelte 5 and strict TypeScript.
+DL is an open-source launcher for Deepwoken (place `4111023553`) with separate FastFlag profiles and player tools. Stack: Tauri 2, Rust, Svelte 5, strict TypeScript.
 
-v0.1.9 is published and its download checksums match. Rust tests and the Windows build pass in GitHub Actions. One feature is incomplete: better matchmaking ships off by default and has no effect in Deepwoken yet (see Known problems).
+- **Windows 10/11 x64:** released. Runs the official Roblox Player from its own installation.
+- **Linux x64:** the user asked for support and for everything to work. The code is written and works against test repositories. **It cannot install the real Sober yet**, because `core/src/linux/flathub.gpg` holds a throwaway test key. It has never run Sober or Deepwoken.
 
 ## Completed
 
-- **Player:** install, update, verify, repair, remove, cache cleanup, launch with any profile, and up to 8 companion programs plus Deepbind.
-- **FastFlags:** reviewed controls, at-your-own-risk presets, raw editor, JSON and line import/export, profile share codes (`DL1-`).
-- **DL itself:** self-update for installed and portable copies, settings backup, What's new page.
-- **Modules:** Deepwoken Wiki with a global key (F8 by default), build notebook with share codes (`DLB1-`), and comparison with a pasted Deepwoken character export.
-- **Better matchmaking (no effect yet):** switch and region picker in Settings → General, server search before launch, normal launch when nothing is found.
+**Windows (v0.1.9):** Player install, update, verify, repair and launch; FastFlag editor, presets and share codes; self-update; settings backup; wiki with a global key; build notebook and **Compare**; companion programs. Better matchmaking ships off by default and has no effect yet.
+
+**Linux (branch):**
+
+- Private Sober install, update, verify, repair, launch and removal through Flatpak.
+- HTTPS transport, storage rules, hardware report, CPU/RAM recording, login entry, applications menu entry, X11 wiki key, `DL --wiki` for Wayland, AppImage self-update.
+- Linux wording in the UI. Deepbind, DirectX, frame CSV and cache cleanup are hidden or marked unavailable.
+- `.deb` (4 MB) and AppImage (79 MB) both build.
+
+| Linux check | Result |
+| --- | --- |
+| Core tests; lifecycle test with real Flatpak and a signed local repository | Passed |
+| X11 key test; `npm run check` | Passed |
+| `npm run test:linux` on the release binary, with a stand-in for `flatpak` | Passed |
+| Desktop tests | One failed on a non-executable fixture. Fixed, full suite not rerun |
+| Windows cross-check | `core` and `desktop` passed. `src-tauri` not checked since its edits |
+| Built `.deb` and AppImage | Never installed or started |
 
 ## Pending
 
-Not yet confirmed on a real Windows PC:
+**Linux**
 
-- Launch with better matchmaking off and on. When on, DL should report that Roblox chooses the server and still open the game.
-- Wiki requests through WinHTTP, and the wiki key over a running game. Exclusive fullscreen may cover DL or minimize the game.
-- **Compare** with a complete character export. Only a shortened sample was tested.
-- The full self-update flow, installed and portable.
-- Companion programs, cache cleanup and settings import in normal use.
-- The packaged UI test (`npm test`) since v0.1.1.
-- `node scripts/notices.mjs --check`, which needs Windows paths.
+- Replace the test key with Flathub's real public key.
+- Run Sober for real: install, sign-in, join, FastFlags, server link.
+- `THIRD_PARTY_NOTICES_LINUX.md` is a placeholder. `scripts/notices.mjs` only covers Windows.
+- `.github/workflows/release.yml` has no Linux job. Linux files must be in the same release and in its `SHA256SUMS.txt`, or self-update cannot find them.
+- README, BUILD, TESTING, ARCHITECTURE and AGENTS still describe Windows only.
+- Test AppImage self-update, Wayland, tray, file dialogs, clipboard and NVIDIA. Review the Linux screenshots.
 
-Older gaps: a real Windows sign-in cycle for the startup option, a matching PresentMon capture, and coexistence with a current standard Roblox installation.
+**Windows, not confirmed on a real PC**
+
+- Launch with better matchmaking off and on, wiki requests and key over a running game, **Compare** with a complete export, both self-update paths, companion programs, cache cleanup, settings import.
+- `npm test` since v0.1.1 and `node scripts/notices.mjs --check`.
+- Older gaps: startup after a real sign-in, a matching PresentMon capture, coexistence with a current standard Roblox.
 
 ## Architectural decisions
 
-- **Isolation.** DL manages only a folder carrying its marker. Replacements are staged and journaled, so an interrupted update recovers.
-- **Narrow IPC.** Requests are typed in Rust. They never carry paths, URLs, hosts or launch arguments. Files and programs come from native dialogs.
-- **Fixed hosts.** All traffic uses the `Host` list in `core/src/network.rs`, with redirects off. Self-update follows one redirect to a GitHub asset host.
-- **Allowlist only.** `core/registry.json` is the shared source for Rust and the UI. It holds the 18 FastFlags that Roblox accepts. Others are rejected because the Player ignores them.
-- **Unsigned binaries.** Self-update checks size and SHA-256 against the release. This proves an intact download, not the publisher. A copy is portable when no `uninstall.exe` sits beside it.
-- **Wiki as text.** Remote HTML is parsed in an inert document and reduced to text blocks. No remote markup, script or image reaches the page, and the CSP stays closed.
-- **Built-in modules only.** Third-party module code is not loaded. Shared content must be data that DL validates.
-- **Matchmaking.** Roblox's public list says which servers are open, RoValra supplies their regions and ipinfo.io the approximate location for Auto. An empty region falls back to the nearest one with an open server. Only a validated server UUID reaches the launch link. No account data is used.
-- **Hotkey.** `RegisterHotKey` with a fixed key list, active only while the wiki module is on. No keyboard hook.
-- **User-supplied game data.** The character export is pasted by the user, compared in memory and never saved or sent, unless the user turns it into a build.
+- **Isolation.** DL manages only a folder with its marker. Windows replacements are staged and journaled.
+- **Sober on Linux.** Sources agree that Roblox has no Linux Player and that its anti-cheat blocks the Windows one under Wine. Sober is closed source and unofficial, and the UI says so.
+- **Private Flatpak.** `FLATPAK_USER_DIR` and `HOME` point inside the marked folder, so the user's own Sober, sign-in and link handlers stay untouched. Flathub must be the only source, with signature checks on.
+- **Sober configuration.** DL owns only `fflags` and `use_opengl` in its `config.json` and keeps other options.
+- **Same module interface per platform.** `lib.rs` selects Linux files by path, so `player.rs` and the UI are mostly shared.
+- **Narrow IPC and fixed hosts.** Requests never carry paths, URLs, hosts or arguments. Redirects are off, except one to a GitHub asset host for self-update.
+- **Allowlist only.** `core/registry.json` holds the 18 FastFlags Roblox accepts, shared by Rust and the UI.
+- **Unsigned DL binaries.** Self-update checks size and SHA-256, which proves an intact download, not the publisher. On Linux only the AppImage replaces itself; other copies open the release page.
+- **Modules.** Built in only. Wiki HTML is reduced to text. Character exports are pasted by the user and not saved unless turned into a build.
+- **Matchmaking.** Roblox lists servers, RoValra gives regions, ipinfo.io the approximate location. Only a validated server UUID reaches the link.
 
 ## Relevant files
 
 | Path | Purpose |
 | --- | --- |
-| `core/src/install.rs`, `download.rs`, `launch.rs` | Dedicated Player: staging, recovery, packages, launch |
-| `core/src/flags.rs`, `profiles.rs`, `core/registry.json` | Flag rules and profiles |
-| `core/src/network.rs`, `selfupdate.rs`, `wiki.rs` | Fixed-host requests, DL updates, wiki API |
-| `core/src/matchmaking.rs` | Region list, server search and its simulated tests |
-| `desktop/src/lib.rs` | `Request` contract and dispatch |
-| `desktop/src/config.rs`, `notebook.rs` | Saved settings, backup format, builds |
-| `desktop/src/player.rs`, `companion.rs`, `cache.rs`, `hotkey.rs` | Player operations, companion programs, cleanup, wiki key |
-| `src-tauri/src/main.rs` | Window, tray, single instance, wiki key action |
-| `web/App.svelte`, `web/model.ts` | Main UI, types and shared helpers |
-| `web/Modules.svelte`, `wiki.ts`, `Notebook.svelte`, `notebook.ts`, `compare.ts` | Modules |
-| `scripts/build.mjs` | Bundles the UI, assets and release notes into `dist/index.html` |
-| `tests/ui.mjs`, `tests/installer.ps1` | Packaged UI and installer tests |
-| `.github/workflows/release.yml`, `.github/release-notes/` | CI, test builds, draft releases |
+| `core/src/{install,download,launch,isolation,version}.rs` | Windows Player |
+| `core/src/linux/` | Linux counterparts, `host.rs` (clean environment for other programs), `transport.rs` (HTTPS), `tests.rs` |
+| `core/src/{paths,winhttp,windows_tests}.rs` | Windows code split out of shared files |
+| `core/src/{flags,profiles,network,selfupdate,matchmaking,wiki}.rs` | Shared logic |
+| `desktop/src/{lib,player,config,sessions,companion}.rs` | Requests, Player workflow, settings, recording |
+| `desktop/src/{platform,hotkey}.rs`, `desktop/src/linux/` | Desktop integration for each platform |
+| `src-tauri/src/main.rs`, `tauri.conf.json`, `tauri.linux.conf.json` | Window, tray, arguments, packaging |
+| `web/` | UI. `App.svelte` and `model.ts` are the entry points |
+| `tests/ui.mjs`, `tests/installer.ps1` | Windows UI and installer tests |
+| `tests/ui-linux.mjs`, `tests/flatpak-stub.sh` | Linux UI test |
 
-User data is in `%LOCALAPPDATA%\DeepwokenLauncher`. See [ARCHITECTURE.md](ARCHITECTURE.md), [FASTFLAGS.md](FASTFLAGS.md), [BUILD.md](BUILD.md) and [TESTING.md](TESTING.md) for detail.
+User data: `%LOCALAPPDATA%\DeepwokenLauncher` or `~/.local/share/DeepwokenLauncher`.
 
 ## Known problems and attempted solutions
 
-- **UI test in CI.** Hosted runners have no desktop, so the test cannot reach WebView2 even with a 60 s timeout. The step does not block the build, and its green mark proves nothing. Run it on a Windows desktop.
-- **Render distance.** With a fixed quality level, the in-game slider does not change render distance. The user confirmed that quality changes but distance does not. No allowlisted flag controls it. Streaming or a renderer change is likely but unproven.
-- **Always daytime.** Not possible. The server sets the time of day and no allowlisted flag changes it.
-- **Deepwoken Builder links.** `api.deepwoken.co` returned 401 (API key required) or 404 for public builds on 21 December 2026. Pasted exports and talent lists replace links. Do not bypass the key.
-- **Attributes from exports.** `Stats` was empty in the only sample, so attributes are typed by hand.
-- **Discord.** Programs start without arguments. Choose `Discord.exe`, not `Update.exe`.
-- **Better matchmaking.** On 23 December 2026 RoValra had no region for any of the 21 public servers of the Deepwoken place, while another game resolved fully. Froststrap uses the same source, so it likely has the same limit. Its cookie only checks that a server is alive.
-  - Asking Roblox directly with the user's session cookie might reveal regions. It was proposed, not approved and not built. It is untested and puts account access at risk.
-  - The menu place held about 600 of 4,378 players, so a region choice may only affect the menu server.
-  - The server link (`roblox://experiences/start` with `gameInstanceId`) and ipinfo.io are untested.
-- **Backup compatibility.** DL 0.1.7 and earlier reject settings files that contain builds. DL 0.1.8 and earlier reject files from 0.1.9.
-- **Risk presets.** Their effect in Deepwoken is unverified.
+- **Blocked hosts.** The cloud environment refused `sober.vinegarhq.org`, `dl.flathub.org` and `clientsettingscdn.roblox.com`. The user wants them requested with `update_environment` once work that does not need them is done. Not requested yet.
+- **Flatpak behavior already handled.** `flatpak ps` lists a closed app for about a second, so the idle check waits up to 3 s. `flatpak info` renames the commit label when an update is known. Deleting a remote loses its installed refs, so it is corrected in place. `repair --dry-run` always exits 0, so its text is read.
+- **Better matchmaking.** RoValra had no region for the listed Deepwoken servers on 23 December 2026. Using the Roblox session cookie was proposed, not approved and not built.
+- **UI test in Windows CI.** Hosted runners have no desktop. The step does not block, and its green mark proves nothing.
+- **Game limits.** No allowlisted flag controls render distance at a fixed quality level or the time of day. Risk presets are unverified in Deepwoken.
+- **Character data.** `api.deepwoken.co` needs a key; do not bypass it. `Stats` was empty in the only export sample.
+- **Discord on Windows.** Choose `Discord.exe`, not `Update.exe`.
+- **Backups.** DL 0.1.7 and earlier reject files with builds. DL 0.1.8 and earlier reject files from 0.1.9.
 
 ## Next steps
 
-1. Ask the user how the wiki key and **Compare** behaved in game, and fix what failed.
-2. Run the pending Windows checks above, starting with the 0.1.8 to 0.1.9 self-update and both matchmaking launches.
-3. Check again whether RoValra has Deepwoken regions (ignored test `live_matchmaking`, or `/v1/servers/counts`). If so, remove the warnings in `web/App.svelte` and `ARCHITECTURE.md`. If not, the user may still choose to remove the feature.
-4. Wait for the user to choose the next module. Suggested first: saved characters from exports, with a view of what changed since the last one. Wiki favorites would fit the same release. Other ideas offered: equipment summary, talent requirements, quick notes, timers and a session journal. None is approved.
-
-The user dropped progress checklists. Do not add them back unless asked.
+1. Finish what needs no blocked host: rerun the desktop tests, cross-check the whole workspace for Windows, start the built packages, then do the Linux notices, CI job and documentation.
+2. Request the three hosts. Replace the test key, checking it against a second source, and run the ignored `production_install` test in `core/src/linux/tests.rs`. Check how long verification takes on the full runtime.
+3. Ask the user to try sign-in and a Deepwoken launch on a Linux PC with a GPU.
+4. Continue the Windows checks above.
+5. No new module is approved. Suggested first: saved characters from exports.
 
 ## Constraints and requirements
 
-- Follow [AGENTS.md](AGENTS.md). Never touch standard Roblox files, protocol handlers or shortcuts. No passwords, game logs, injection, bypasses, gameplay automation, telemetry or ads.
-- The user removed the rule against account cookies and tokens from `AGENTS.md`. No code uses them. Ask before adding any use.
-- Keep the launcher in English. The user writes in Portuguese, so reply in Portuguese.
-- State unverified effects as unverified.
-- Preserve `.local/history` and untracked user files. Do not commit binaries or `release-download/`.
+- Follow [AGENTS.md](AGENTS.md). Its "current signed WindowsPlayer" rule cannot apply on Linux; adjust the wording with the documentation.
+- Never touch standard Roblox or Sober files, protocol handlers or existing shortcuts. No passwords, game logs, injection, bypasses, gameplay automation, telemetry or ads.
+- No code uses account cookies or tokens. Ask before adding any use.
+- Keep the launcher in English. State unverified effects as unverified.
+- Reply in the language the user writes in (Portuguese earlier, English in the Linux request).
+- The user dropped progress checklists. Do not add them back unless asked.
+- Preserve `.local/history` and untracked user files. Do not commit binaries.
 - Merge to `main` or release only when the user asks. The user publishes drafts by hand.
 
-**Release steps:** set the version in `package.json`, `package-lock.json` (two entries), `tauri.conf.json`, the three crate `Cargo.toml` files and `Cargo.lock`. Update the links in `README.md` and `BUILD.md`, and add `.github/release-notes/v<version>.md`. Push a commit with `[release]` in its message, wait for the draft, then fast-forward `main`. Every CI run also uploads `DL-test-build` for 14 days.
+**Release:** update the version in `package.json`, `package-lock.json` (two entries), `tauri.conf.json`, three crate `Cargo.toml` files and `Cargo.lock`, plus links in `README.md` and `BUILD.md`. Add `.github/release-notes/v<version>.md`, push a commit with `[release]`, wait for the draft, then fast-forward `main`.
 
-**Checks without Windows:** `npm run check`, `npm run build`, and `cargo check --workspace --locked --tests --target x86_64-pc-windows-msvc`. Rust tests need Windows, so CI runs them.
+**Linux build and test packages (Ubuntu 24.04):** `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`, `patchelf`, `flatpak`, `webkit2gtk-driver`, `xdotool`, `xvfb`, `dbus-x11`, `busybox-static`, `gnupg`. The Flatpak lifecycle test also needs a system D-Bus and `XDG_RUNTIME_DIR`.

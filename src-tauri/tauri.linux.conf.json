@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["deb","appimage"],
+    "category": "Game",
+    "shortDescription": "Deepwoken Launcher",
+    "longDescription": "Launches Deepwoken in a private copy of Sober with per-profile graphics settings.",
+    "icon": ["../assets/icon.png"],
+    "resources": null,
+    "linux": {
+      "deb": {
+        "depends": ["flatpak","xdg-utils"],
+        "recommends": ["xdg-desktop-portal"],
+        "files": {
+          "/usr/share/doc/dl/copyright": "../LICENSE",
+          "/usr/share/doc/dl/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES_LINUX.md"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/doc/dl/copyright": "../LICENSE",
+          "/usr/share/doc/dl/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES_LINUX.md"
+        }
+      }
+    }
+  }
+}

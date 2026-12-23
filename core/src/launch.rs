@@ -26,6 +26,11 @@ pub fn any_process(matches:impl Fn(&str)->bool)->Result<bool>{
         Ok(found)
     }
 }
+/// True when a process with this program's file name is running.
+pub fn running(path:&std::path::Path)->Result<bool>{
+    let name=path.file_name().and_then(|n|n.to_str()).context("Unsupported file name")?;
+    any_process(|running|running.eq_ignore_ascii_case(name))
+}
 pub fn require_idle()->Result<()>{
     let busy=any_process(is_player).context("Could not verify single-instance status")?;
     ensure!(!busy,"Close the running Roblox Player before continuing.");

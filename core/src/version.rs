@@ -10,6 +10,8 @@ impl Version{
         ensure!(hex.len()==16 && hex.bytes().all(|c|c.is_ascii_hexdigit()) && self.version.split('.').count()==4 && self.version.split('.').all(|s|s.parse::<u32>().is_ok()),"Invalid WindowsPlayer version record");Ok(())
     }
 }
+/// The version format kept in recorded sessions.
+pub fn plain(v:&str)->bool{v.split('.').count()==4 && v.split('.').all(|v|v.parse::<u32>().is_ok() && !v.starts_with('+'))}
 pub fn latest()->Result<Version>{
     let bytes=network::small(Host::Version,"/v2/client-version/WindowsPlayer")?;
     let v:Version=serde_json::from_slice(&bytes)?;v.validate()?;Ok(v)

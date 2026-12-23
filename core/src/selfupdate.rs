@@ -5,15 +5,16 @@ use anyhow::{Context,Result,bail,ensure};
 use serde::{Deserialize,Serialize};
 use serde_json::Value;
 use std::{fs,path::{Path,PathBuf},sync::atomic::AtomicBool};
-use crate::{install::check_cancel,integrity::digest,network::{self,Host}};
+use crate::{install::check_cancel,integrity::sha256,network::{self,Host}};
 
 const LATEST:&str="/repos/omnizito/dl/releases/latest";
 const ASSET:&str="Accept: application/octet-stream\r\nX-GitHub-Api-Version: 2022-11-28\r\n";
 const JSON:&str="Accept: application/vnd.github+json\r\nX-GitHub-Api-Version: 2022-11-28\r\n";
-const LIMIT:u64=64*1024*1024;
+// An AppImage carries its own copy of WebKitGTK.
+const LIMIT:u64=if cfg!(windows){64}else{256}*1024*1024;
 
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
-pub struct Release{pub version:String,pub page:String,setup:Asset,portable:Asset,sums:Asset}
+pub struct Release{pub version:String,pub page:String,setup:Option<Asset>,portable:Option<Asset>,sums:Asset}
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
 struct Asset{id:u64,name:String,size:u64}
 
@@ -44,8 +45,16 @@ fn from_json(json:&Value)->Result<Release>{
         ensure!(size>0 && size<=LIMIT,"Unexpected size for {name}");
         Ok(Asset{id:a["id"].as_u64().context("Invalid asset")?,name:name.to_owned(),size})
     };
-    Ok(Release{setup:find(&format!("DL_{version}_x64-setup.exe"))?,portable:find("DL.exe")?,sums:find("SHA256SUMS.txt")?,
+    let names=files(&version);
+    // Releases before Linux support have no AppImage. That is no reason to fail a check.
+    let (setup,portable)=if cfg!(windows){(Some(find(&names.0)?),Some(find(&names.1)?))}else{(None,find(&names.1).ok())};
+    Ok(Release{setup,portable,sums:find("SHA256SUMS.txt")?,
         page:format!("https://github.com/omnizito/dl/releases/tag/{tag}"),version})
+}
+
+/// Release file names for this platform: the installer and the self-contained program.
+fn files(version:&str)->(String,String){
+    if cfg!(windows){(format!("DL_{version}_x64-setup.exe"),"DL.exe".into())}else{(format!("DL_{version}_amd64.deb"),format!("DL_{version}_amd64.AppImage"))}
 }
 
 fn fetch(asset:&Asset,mut consume:impl FnMut(&[u8])->Result<()>)->Result<()>{
@@ -61,13 +70,13 @@ pub enum Kind{Installer,Portable}
 /// Download one release file to `target`, check its size and SHA-256 against the release
 /// checksum list, and only then move it into place. The caller checks that `target` is safe.
 pub fn download(release:&Release,kind:Kind,target:&Path,cancel:&AtomicBool,mut progress:impl FnMut(u64,u64))->Result<()>{
-    let asset=match kind{Kind::Installer=>&release.setup,Kind::Portable=>&release.portable};
+    let asset=match kind{Kind::Installer=>&release.setup,Kind::Portable=>&release.portable}.as_ref().context("This release has no file for this system")?;
     let mut sums=Vec::new();
     fetch(&release.sums,|c|{ensure!(sums.len()+c.len()<=64*1024,"Unexpected checksum file");sums.extend_from_slice(c);Ok(())})?;
     let expected=expected_hash(&String::from_utf8(sums)?,&asset.name)?;
     let mut part=target.as_os_str().to_owned();part.push(".part");
     let part=PathBuf::from(part);
-    let mut file=fs::File::create(&part).context("DL cannot write to this folder. Move DL.exe to a folder you can write to, or use the installer.")?;
+    let mut file=fs::File::create(&part).context("DL cannot write to this folder. Move DL to a folder you can write to, or use the installer.")?;
     let mut done=0u64;
     let result=fetch(asset,|chunk|{
         check_cancel(cancel)?;
@@ -79,7 +88,7 @@ pub fn download(release:&Release,kind:Kind,target:&Path,cancel:&AtomicBool,mut p
     }).and_then(|_|{
         file.sync_all()?;drop(file);
         ensure!(done==asset.size,"Incomplete download");
-        ensure!(digest(&part,false,cancel)?==expected,"The downloaded file does not match the published checksum");
+        ensure!(sha256(&part,cancel)?==expected,"The downloaded file does not match the published checksum");
         if target.try_exists()?{fs::remove_file(target)?}
         fs::rename(&part,target)?;
         Ok(())
@@ -128,11 +137,13 @@ mod tests{
         assert!(newer("0.1.10","0.1.2") && newer("1.0.0","0.9.9") && !newer("0.1.2","0.1.2") && !newer("0.1.1","0.1.2"));
         for bad in ["0.1","0.1.2.3","01.1.2","0.1.x","v0.1.2",""]{assert!(parse(bad).is_none(),"{bad}")}
         let asset=|id,name:&str|json!({"id":id,"name":name,"size":1000});
-        let mut rel=json!({"tag_name":"v0.1.3","draft":false,"prerelease":false,"assets":[asset(1,"DL.exe"),asset(2,"DL_0.1.3_x64-setup.exe"),asset(3,"SHA256SUMS.txt")]});
+        let mut rel=json!({"tag_name":"v0.1.3","draft":false,"prerelease":false,"assets":[asset(1,"DL.exe"),asset(2,"DL_0.1.3_x64-setup.exe"),asset(3,"SHA256SUMS.txt"),asset(4,"DL_0.1.3_amd64.AppImage")]});
         let r=from_json(&rel)?;
-        assert_eq!((r.version.as_str(),r.setup.id,r.portable.id,r.sums.id),("0.1.3",2,1,3));
+        let id=|a:&Option<Asset>|a.as_ref().map(|a|a.id);
+        assert_eq!((r.version.as_str(),id(&r.setup),id(&r.portable),r.sums.id),if cfg!(windows){("0.1.3",Some(2),Some(1),3)}else{("0.1.3",None,Some(4),3)});
         rel["tag_name"]=json!("v0.1.4");
-        assert!(from_json(&rel).is_err(),"installer name must match the tag");
+        if cfg!(windows){assert!(from_json(&rel).is_err(),"installer name must match the tag")}
+        else{assert_eq!(from_json(&rel)?.portable,None,"AppImage name must match the tag")}
         rel["tag_name"]=json!("latest");
         assert!(from_json(&rel).is_err());
         let sums="aa  DL.exe\n".to_owned()+&"AB".repeat(32)+"  DL_0.1.3_x64-setup.exe\n";

@@ -1,11 +1,11 @@
 use anyhow::{Context,Result,bail,ensure};
 use dl_core::{flags,storage::{self,wide},install::PLAYER};
-use std::{collections::BTreeMap,ffi::OsStr,fs,io,path::Path,ptr::{null,null_mut}};
+use std::{collections::BTreeMap,ffi::OsStr,fs,io,os::windows::io::AsRawHandle,process::Child,path::Path,ptr::{null,null_mut}};
 use windows::core::{Interface,PCWSTR};
 use windows::Win32::{System::Com::*,UI::Shell::*};
 use windows_sys::Win32::{
-    Foundation::ERROR_FILE_NOT_FOUND,Graphics::Gdi::*,
-    System::{Registry::*,SystemInformation::*},
+    Foundation::{ERROR_FILE_NOT_FOUND,FILETIME},Graphics::Gdi::*,
+    System::{ProcessStatus::{K32GetProcessMemoryInfo,PROCESS_MEMORY_COUNTERS},Registry::*,SystemInformation::*,Threading::GetProcessTimes},
     UI::{Shell::ShellExecuteW,WindowsAndMessaging::SW_SHOWNORMAL}
 };
 
@@ -57,13 +57,15 @@ fn in_sta(action:impl FnOnce()->Result<()>+Send+'static)->Result<()> {
     }).join().map_err(|_|anyhow::anyhow!("Could not create shortcut"))?
 }
 
-pub fn shortcut()->Result<()> {
+/// Create the optional desktop shortcut and say where it is.
+pub fn shortcut()->Result<&'static str> {
     in_sta(||unsafe{
         let raw=SHGetKnownFolderPath(&FOLDERID_Desktop,KF_FLAG_DEFAULT,None)?;
         let desktop=raw.to_string();
         CoTaskMemFree(Some(raw.0.cast()));
         write_shortcut(Path::new(&desktop?))
-    })
+    })?;
+    Ok("Created Deepwoken (DL) on the desktop")
 }
 
 fn write_shortcut(desktop:&Path)->Result<()> {
@@ -234,4 +236,37 @@ pub fn hardware()->BTreeMap<&'static str,String>{
         }
     }
     info
+}
+
+/// The running executable.
+pub fn program()->Result<std::path::PathBuf> {Ok(std::env::current_exe()?)}
+/// The portable build replaces itself. An installed copy runs the new installer.
+pub fn self_update()->bool {program().is_ok_and(|exe|dl_core::selfupdate::is_portable(&exe))}
+/// Windows needs no permission to run a downloaded program.
+pub fn executable(_:&Path)->Result<()> {Ok(())}
+/// Wait up to 30 seconds for a closing DL.
+pub fn wait_for_exit(pid:u32) {
+    use windows_sys::Win32::{Foundation::CloseHandle,System::Threading::{OpenProcess,WaitForSingleObject,PROCESS_SYNCHRONIZE}};
+    unsafe {
+        let handle=OpenProcess(PROCESS_SYNCHRONIZE,0,pid);
+        if !handle.is_null(){WaitForSingleObject(handle,30_000);CloseHandle(handle);}
+    }
+}
+/// Extra programs are Windows executables.
+pub fn accepted_program(_:&Path,name:&str)->Result<()> {
+    ensure!(name.to_ascii_lowercase().ends_with(".exe"),"Choose a program (.exe)");
+    Ok(())
+}
+
+/// Processor seconds and peak memory in MiB of the Player.
+pub fn usage(child:&Child)->(Option<f64>,Option<f64>){
+    let h=child.as_raw_handle();
+    let mut m=PROCESS_MEMORY_COUNTERS{cb:size_of::<PROCESS_MEMORY_COUNTERS>() as u32,..Default::default()};
+    let mem=unsafe{K32GetProcessMemoryInfo(h,&mut m,m.cb)};
+    let ram=(mem!=0 && m.PeakWorkingSetSize>0).then_some(m.PeakWorkingSetSize as f64/1048576.);
+    let [mut start,mut end,mut kernel,mut user]=[FILETIME::default();4];
+    let ticks=|t:FILETIME|((u64::from(t.dwHighDateTime)<<32)|u64::from(t.dwLowDateTime)) as f64;
+    let ok=unsafe{GetProcessTimes(h,&mut start,&mut end,&mut kernel,&mut user)};
+    let seconds=(ok!=0).then_some((ticks(kernel)+ticks(user))/1e7);
+    (seconds,ram)
 }

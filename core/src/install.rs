@@ -53,6 +53,10 @@ impl Installation {
         let v:Version=read(&p).context("Corrupt installation record. Repair the dedicated Player.")?;
         v.validate()?; Ok(Some(v))
     }
+    /// True when the files a launch needs are present. Verification checks their content.
+    pub fn ready(&self,v:&Version)->bool{self.dir(v).is_ok_and(|dir|dir.join(PLAYER).is_file() && dir.join(".dl-files.json").is_file())}
+    /// The current production build.
+    pub fn latest(&self,_cancel:&AtomicBool)->Result<Version>{crate::version::latest()}
     pub fn dir(&self,v:&Version)->Result<PathBuf>{v.validate()?;let p=self.root.join("Versions").join(&v.id);safe(&p)?;Ok(p)}
     pub fn stage(&self)->Result<PathBuf>{
         self.prepare()?;let p=self.root.join(".staging");clear_tree(&p)?;mkdir(&p)?;Ok(p)

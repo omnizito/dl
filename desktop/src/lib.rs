@@ -1,16 +1,18 @@
-//! DL application state and Windows integration.
+//! DL application state and desktop integration.
+#[cfg_attr(target_os="linux",path="linux/platform.rs")]
 mod platform;
 mod sessions;
 mod config;
 mod player;
 mod companion;
+#[cfg_attr(target_os="linux",path="linux/hotkey.rs")]
 mod hotkey;
 mod notebook;
 pub use hotkey::on_hotkey;
 
 use anyhow::{Context,Result,bail,ensure};
 use config::{Config,Preferences};
-use dl_core::{VERSION,flags,selfupdate::{self,Release},install::{self,Installation},profiles::{self,Library,Profile},storage::{self,now,read,write},version::Version,wiki};
+use dl_core::{VERSION,flags,selfupdate::{self,Release},install::Installation,profiles::{self,Library,Profile},storage::{self,now,read,write},version::Version,wiki};
 use serde::Deserialize;
 use serde_json::{Value,json};
 use sessions::Session;
@@ -145,7 +147,7 @@ impl Launcher {
             status=match dl.current(){
                 Ok(Some(v))=>{
                     installed=Some(v.version.clone());
-                    if !dl.dir(&v).is_ok_and(|dir|dir.join(install::PLAYER).is_file() && dir.join(".dl-files.json").is_file()){
+                    if !dl.ready(&v){
                         "Repair required"
                     }else if state.latest.as_ref().is_some_and(|latest|*latest!=v){"Update available"}else{"Ready"}
                 }
@@ -161,7 +163,7 @@ impl Launcher {
             "latest":state.latest.as_ref().map(|v|&v.version),"standard":platform::standard(),
             "status":state.failed.unwrap_or(status),"hardware":state.hardware,"log":state.log,
             "sessions":state.sessions,"blocked":c.blocked,"checked":c.checked,"running":state.running,
-            "warning":state.warning,"appUpdates":true,"deepbind":c.deepbind,"programs":c.programs.iter().map(|p|json!({"path":p.path,"enabled":p.enabled,"name":p.path.file_stem().map(|s|s.to_string_lossy())})).collect::<Vec<_>>(),
+            "warning":state.warning,"appUpdates":true,"platform":std::env::consts::OS,"globalKey":hotkey::available(),"selfUpdate":platform::self_update(),"deepbind":c.deepbind,"programs":c.programs.iter().map(|p|json!({"path":p.path,"enabled":p.enabled,"name":p.path.file_stem().map(|s|s.to_string_lossy())})).collect::<Vec<_>>(),
             "appUpdate":state.app_latest.as_ref().filter(|r|selfupdate::newer(&r.version,VERSION)).map(|r|&r.version)})
     }
 
@@ -193,7 +195,7 @@ impl Launcher {
         }
         let parent=if custom{
             let Some(folder)=rfd::FileDialog::new().set_title("Choose a parent folder for DL-Roblox").pick_folder() else{return Ok(Value::Null)};
-            Some(folder)
+            Some(storage::chosen(folder)?)
         }else{None};
         let next=Installation::location(&self.home,parent.as_deref())?;
         if next.path().try_exists()?{
@@ -230,6 +232,7 @@ impl Launcher {
 
     fn import_backup(&self)->Result<Value>{
         let Some(file)=rfd::FileDialog::new().set_title("Choose a DL settings file").add_filter("DL settings",&["json"]).pick_file() else{return Ok(Value::Null)};
+        let file=storage::chosen(file)?;
         let mut backup:config::Backup=serde_json::from_slice(&storage::limited(&file,8*1024*1024)?).context("This is not a DL settings file")?;
         let mut next=self.state().config.clone();
         let imported=backup.notebook.take();
@@ -249,6 +252,7 @@ impl Launcher {
 
     fn attach(&self,time:u64)->Result<Value>{
         let Some(file)=rfd::FileDialog::new().set_title("Choose a PresentMon capture").add_filter("Frame times",&["csv"]).pick_file() else{return Ok(Value::Null)};
+        let file=storage::chosen(file)?;
         ensure!(file.extension().is_some_and(|e|e.eq_ignore_ascii_case("csv")),"Select a CSV file");
         let bytes=storage::limited(&file,64*1024*1024)?;
         let mut state=self.state();
@@ -268,21 +272,34 @@ impl Launcher {
         ensure!(selfupdate::newer(&release.version,VERSION),"DL {VERSION} is already up to date");
         let progress=|done,total|emit(json!({"phase":"Downloading DL update","done":done,"total":total}));
         let cancelled=|e:anyhow::Error|if self.cancel.load(Ordering::Acquire){anyhow::anyhow!("DL update cancelled")}else{e};
-        let exe=std::env::current_exe()?;
-        if selfupdate::is_portable(&exe){
-            // Portable: stage beside the running executable so the final rename stays on one volume.
+        let exe=platform::program()?;
+        if platform::self_update(){
+            // Self-contained: stage beside the running program so the final rename stays on one volume.
             let dir=exe.parent().context("Unsupported program path")?;
-            let staged=dir.join(format!(".DL-{}-update.exe",release.version));
+            let staged=dir.join(format!(".DL-{}-update{}",release.version,std::env::consts::EXE_SUFFIX));
             selfupdate::download(&release,selfupdate::Kind::Portable,&staged,&self.cancel,progress).map_err(cancelled)?;
+            platform::executable(&staged)?;
             selfupdate::replace_running(&exe,&staged)?;
             platform::run_with(&exe,&format!("--updated {}",std::process::id()))?;
             self.record(&format!("Updated portable DL to {}",release.version));
             return Ok(json!(format!("DL {} installed. DL will restart.",release.version)))
         }
+        self.install_package(&release,progress,cancelled)
+    }
+
+    /// A system package belongs to the package manager, so DL only opens the release page.
+    #[cfg(target_os="linux")]
+    fn install_package(&self,release:&Release,_progress:impl FnMut(u64,u64),_cancelled:impl Fn(anyhow::Error)->anyhow::Error)->Result<Value>{
+        platform::web(&release.page)?;
+        Ok(json!(format!("Opened the DL {} release page. Install the new package from there.",release.version)))
+    }
+
+    #[cfg(windows)]
+    fn install_package(&self,release:&Release,progress:impl FnMut(u64,u64),cancelled:impl Fn(anyhow::Error)->anyhow::Error)->Result<Value>{
         storage::mkdir(&self.home.join("Updates"))?;
         let installer=self.home.join("Updates").join(format!("DL_{}_x64-setup.exe",release.version));
         storage::safe(&installer)?;
-        selfupdate::download(&release,selfupdate::Kind::Installer,&installer,&self.cancel,progress).map_err(cancelled)?;
+        selfupdate::download(release,selfupdate::Kind::Installer,&installer,&self.cancel,progress).map_err(cancelled)?;
         platform::run(&installer)?;
         self.record(&format!("Started the DL {} installer",release.version));
         Ok(json!(format!("DL {} installer started. DL will close.",release.version)))
@@ -393,7 +410,7 @@ impl Launcher {
                 Ok(Value::Null)
             }
             Source(name)=>{platform::source(&name)?;Ok(Value::Null)}
-            Shortcut=>{platform::shortcut()?;Ok(json!("Created Deepwoken (DL) on the desktop"))}
+            Shortcut=>Ok(json!(platform::shortcut()?)),
             Auto|Launch|LaunchAs(_)|Install|Verify|Check|Repair|Uninstall=>self.player(request,emit),
             _=>unreachable!()
         }
@@ -411,12 +428,8 @@ pub fn updated_from(mut args:impl Iterator<Item=String>)->Option<u32> {
 
 pub fn finish_update() {
     let Some(pid)=updated_from(std::env::args()) else {return};
-    use windows_sys::Win32::{Foundation::CloseHandle,System::Threading::{OpenProcess,WaitForSingleObject,PROCESS_SYNCHRONIZE}};
-    unsafe {
-        let handle=OpenProcess(PROCESS_SYNCHRONIZE,0,pid);
-        if !handle.is_null(){WaitForSingleObject(handle,30_000);CloseHandle(handle);}
-    }
-    if let Ok(exe)=std::env::current_exe(){let _=std::fs::remove_file(selfupdate::previous(&exe));}
+    platform::wait_for_exit(pid);
+    if let Ok(exe)=platform::program(){let _=std::fs::remove_file(selfupdate::previous(&exe));}
 }
 
 #[test]

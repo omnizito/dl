@@ -9,6 +9,7 @@
   "check": "svelte-check --tsconfig ./tsconfig.json",
   "icons": "node scripts/icon.mjs",
   "test": "node tests/ui.mjs",
+  "test:linux": "xvfb-run -a dbus-run-session -- node tests/ui-linux.mjs",
   "tauri": "tauri"
  },
  "devDependencies": {

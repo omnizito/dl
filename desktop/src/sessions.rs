@@ -1,11 +1,8 @@
 use anyhow::{Context,Result,ensure};
 use dl_core::{flags::{Flags,requested_renderer},profiles::Profile,storage};
 use serde::{Deserialize,Serialize};
-use std::{os::windows::io::AsRawHandle,process::Child,time::{Duration,Instant}};
-use windows_sys::Win32::{
-    Foundation::FILETIME,
-    System::{ProcessStatus::{K32GetProcessMemoryInfo,PROCESS_MEMORY_COUNTERS},Threading::GetProcessTimes}
-};
+use std::{process::Child,time::{Duration,Instant}};
+use crate::platform::usage;
 
 pub const LIMIT:usize=50;
 
@@ -25,18 +22,6 @@ pub struct Session {
     low:Option<f64>,
     low_point_one:Option<f64>,
     frames:Vec<f64>,
-}
-
-fn usage(child:&Child)->(Option<f64>,Option<f64>){
-    let h=child.as_raw_handle();
-    let mut m=PROCESS_MEMORY_COUNTERS{cb:size_of::<PROCESS_MEMORY_COUNTERS>() as u32,..Default::default()};
-    let mem=unsafe{K32GetProcessMemoryInfo(h,&mut m,m.cb)};
-    let ram=(mem!=0 && m.PeakWorkingSetSize>0).then_some(m.PeakWorkingSetSize as f64/1048576.);
-    let [mut start,mut end,mut kernel,mut user]=[FILETIME::default();4];
-    let ticks=|t:FILETIME|((u64::from(t.dwHighDateTime)<<32)|u64::from(t.dwLowDateTime)) as f64;
-    let ok=unsafe{GetProcessTimes(h,&mut start,&mut end,&mut kernel,&mut user)};
-    let seconds=(ok!=0).then_some((ticks(kernel)+ticks(user))/1e7);
-    (seconds,ram)
 }
 
 impl Session {
@@ -101,7 +86,7 @@ impl Session {
         Profile{name:self.profile.clone(),flags:self.flags.clone()}.validate()?;
         ensure!(self.frames.len()<=300 && self.frames.iter().all(|v|*v>0.) &&
             self.api==requested_renderer(&self.flags) &&
-            self.version.split('.').count()==4 && self.version.split('.').all(|v|v.parse::<u32>().is_ok() && !v.starts_with('+')),
+            dl_core::version::plain(&self.version),
             "Invalid recorded session");
         Ok(())
     }

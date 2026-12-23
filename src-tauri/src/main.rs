@@ -33,7 +33,9 @@ impl Host {
     }
 }
 
+/// The bundled page: tauri://localhost on Linux, tauri.localhost on Windows.
 fn local(url:&tauri::Url)->bool {
+    if cfg!(target_os="linux") {return url.scheme()=="tauri" && url.host_str()==Some("localhost") && url.port().is_none() && matches!(url.path(),""|"/"|"/index.html")}
     matches!(url.scheme(),"http"|"https") && url.host_str()==Some("tauri.localhost") &&
         url.port().is_none() && matches!(url.path(),"/"|"/index.html")
 }
@@ -107,14 +109,25 @@ async fn rpc(window:WebviewWindow,request:Request)->Result<Value,String>{
     }).await.map_err(|e|e.to_string())?
 }
 
-fn wants_launch(mut args:impl Iterator<Item=String>)->bool {
-    args.next().is_some() && args.next().as_deref()==Some("--launch") && args.next().is_none()
+/// True only for one exact argument after the program name.
+fn only(mut args:impl Iterator<Item=String>,argument:&str)->bool {
+    args.next().is_some() && args.next().as_deref()==Some(argument) && args.next().is_none()
 }
+fn wants_launch(args:impl Iterator<Item=String>)->bool {only(args,"--launch")}
+/// Lets a desktop shortcut act as the wiki key, because Wayland has no key DL could register.
+fn wants_wiki(args:impl Iterator<Item=String>)->bool {cfg!(target_os="linux") && only(args,"--wiki")}
 
 fn main() {
     dl_desktop::finish_update();
+    // WebKitGTK can show an empty window with the proprietary NVIDIA driver.
+    #[cfg(target_os="linux")]
+    if std::path::Path::new("/proc/driver/nvidia/version").exists() && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        // No other thread runs yet.
+        unsafe {std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER","1")}
+    }
     tauri::Builder::default()
     .plugin(tauri_plugin_single_instance::init(|app,args,_|{
+        if wants_wiki(args.iter().cloned()) {toggle_wiki(app);return}
         show(app);
         if wants_launch(args.into_iter()) {
             let host=app.state::<Host>();
@@ -172,7 +185,10 @@ fn main() {
 
 #[test]
 fn window_origin_and_shortcut_are_fixed(){
-    assert!(local(&"http://tauri.localhost/".parse().unwrap()));
+    let page=if cfg!(target_os="linux"){"tauri://localhost"}else{"http://tauri.localhost/"};
+    assert!(local(&page.parse().unwrap()));
+    for other in ["https://localhost/","tauri://localhost.invalid/","tauri://localhost/other"]{assert!(!local(&other.parse().unwrap()))}
+    assert!(!wants_wiki(["DL","--wiki","x"].into_iter().map(String::from)));
     assert!(!local(&"https://tauri.localhost.invalid/".parse().unwrap()));
     assert!(wants_launch(["DL.exe","--launch"].into_iter().map(String::from)));
     assert!(!wants_launch(["DL.exe","--launch","--url"].into_iter().map(String::from)));
