@@ -28,7 +28,7 @@
  const appearance=['Dark','Light','System']
  const optimization:Record<string,string>={texture:'Reduce texture workload',msaa:'Reduce edge sampling',dpi:'Render at native resolution',fullscreen:'Alternate fullscreen behavior'}
  let page=$state(0),snap=$state<Snapshot>(),failure=$state(''),message=$state(''),problem=$state(false),busy=$state(false),progress=$state<Progress>(),hidden=$state(false)
- let wiki=$state(0),tool=$state(''),cache=$state<{bytes:number,items:number}>(),q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
+ let regions=$state<string[]>([]),regionError=$state(''),wiki=$state(0),tool=$state(''),cache=$state<{bytes:number,items:number}>(),q=$state(''),flagTab=$state('Reviewed'),editorQ=$state(''),input2=$state(''),category=$state('All categories'),filter=$state('All settings'),section=$state('General'),compare=$state('Balanced')
  let draft=$state<Flags>({}),modal=$state(''),input=$state(''),dialog:HTMLDialogElement,upload:HTMLInputElement,flagUpload:HTMLInputElement,main:HTMLElement,after:()=>void=()=>{}
  let right=$derived(snap?.library.profiles.find(p=>p.name===compare)?.flags??{})
  let original=$derived(snap?.library.profiles.find(p=>p.name===snap?.library.active))
@@ -148,8 +148,8 @@
   if(!allowlisted.has(name)){tell(name+' is not on the Roblox allowlist. Roblox ignores it, so DL does not write it.',true);return}
   mergeFlags(JSON.stringify({[name]:input2}))
  }
- function go(n:number){page=n;main?.scrollTo({top:0});if(n===5)refresh().catch(fail);if(n===6&&section==='Roblox installation')void measure()}
- function openSection(t:string){section=t;if(t==='Roblox installation')void measure()}
+ function go(n:number){page=n;main?.scrollTo({top:0});if(n===5)refresh().catch(fail);if(n===6&&section==='Roblox installation')void measure();if(n===6&&section==='General')void loadRegions()}
+ function openSection(t:string){section=t;if(t==='Roblox installation')void measure();if(t==='General')void loadRegions()}
  async function measure(){try{cache=await rpc('cache','Measure')}catch{cache=undefined}}
  async function cleanCache(){await command('cache','Clear');await measure()}
  async function importSettings(){if(await command('backup','Import'))await refresh(true)}
@@ -224,6 +224,12 @@
    ask('Import profile',()=>add(input.trim(),p.flags),names.includes(p.name)?p.name+' copy':p.name)
   }catch(e){fail(e)}
  }
+ /** Region names come from the network once per run, only while matchmaking is on. */
+ async function loadRegions(){
+  if(regions.length||!prefs?.matchmaking)return
+  regionError=''
+  try{await saving;regions=await rpc<string[]>('regions')}catch(e){regionError=e instanceof Error?e.message:String(e)}
+ }
  let saving=Promise.resolve()
  function preference(patch:Partial<Preferences>){
   if(!snap||busy)return
@@ -283,7 +289,7 @@
  {#if progress}
   <section class="task pane" role="status">
    <div class="flex items-center justify-between"><strong>{progress.phase}{progress.name?' · '+progress.name:''}</strong>
-   {#if ['Installing','Downloading','Verifying files','Updating dedicated client','Checking for updates','Downloading DL update'].includes(progress.phase)}{@render button('Cancel','X',()=>rpc('cancel').catch(fail))}{/if}</div>
+   {#if ['Installing','Downloading','Verifying files','Updating dedicated client','Checking for updates','Downloading DL update'].includes(progress.phase)||progress.phase.startsWith('Searching for ')}{@render button('Cancel','X',()=>rpc('cancel').catch(fail))}{/if}</div>
    {#if progress.total}
     <progress value={progress.done??0} max={progress.total}></progress>
     <div class="flex justify-between"><small>{bytes(progress.done??0)} / {bytes(progress.total)}</small>
@@ -545,6 +551,11 @@
      <section class="pane settings">
      {#if section==='General'}
       {#each general as item}{@render toggle(item[1],item[2],prefs[item[0]],v=>preference({[item[0]]:v}))}{/each}
+      {@render toggle('Better matchmaking','Let DL choose the server you join, prioritizing the shortest distance to you. Uses the public Roblox server list, RoValra for server regions and, on Auto, ipinfo.io for your approximate location. No account data is sent.',prefs.matchmaking,v=>{preference({matchmaking:v});void loadRegions()})}
+      {#if prefs.matchmaking}
+       <div class="setting"><div><strong>Preferred region</strong><p>{regionError||'Choose a region, or leave Auto for the nearest one. If it has no open server, DL uses the closest region that has one. Deepwoken can still move you to another server after the menu.'}</p></div>
+        <span class="actions">{#if regionError}{@render button('Retry','RefreshCw',loadRegions)}{/if}<Select label="Preferred region" value={prefs.region} options={[...new Set(['Auto',prefs.region,...regions])]} change={v=>preference({region:v})}/></span></div>
+      {/if}
       {@render toggle('Open Deepbind with Deepwoken',snap.deepbind?'Start Deepbind after the dedicated Player launches. Skipped if it is already running.':'Find or choose the Deepbind program below first.',prefs.deepbind,v=>preference({deepbind:v}),!snap.deepbind)}
       <div class="setting stack"><strong>Deepbind program</strong><code>{snap.deepbind??'Not set'}</code>
        <div class="actions wrap">{@render button('Find Deepbind','Search',()=>command('companion','Detect'),busy)}{@render button('Choose file','FolderOpen',()=>command('companion','Choose'),busy)}{#if snap.deepbind}{@render button('Remove','X',()=>command('companion','Clear'),busy)}{/if}</div></div>

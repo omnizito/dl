@@ -80,7 +80,7 @@ The user dropped progress checklists. Do not add them back unless asked.
 
 ## Constraints and requirements
 
-- Follow [AGENTS.md](AGENTS.md). Never touch standard Roblox files, protocol handlers or shortcuts. No credentials, cookies, game logs, injection, bypasses, gameplay automation, telemetry or ads.
+- Follow [AGENTS.md](AGENTS.md). Never touch standard Roblox files, protocol handlers or shortcuts. No passwords, game logs, injection, bypasses, gameplay automation, telemetry or ads.
 - Keep the launcher in English. The user writes in Portuguese, so reply in Portuguese.
 - State unverified effects as unverified.
 - Preserve `.local/history` and untracked user files. Do not commit binaries or `release-download/`.

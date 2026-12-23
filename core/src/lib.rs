@@ -9,6 +9,7 @@ pub mod flags;
 pub mod install;
 pub mod isolation;
 pub mod launch;
+pub mod matchmaking;
 pub mod profiles;
 pub mod selfupdate;
 pub mod wiki;

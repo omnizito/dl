@@ -78,6 +78,7 @@ try{
  await assert.rejects(rpc('backup',{import:'C:/Windows/win.ini'}))
  await assert.rejects(rpc('wiki',{search:'mantra'}),/module first/)
  await assert.rejects(rpc('wiki',{url:'https://example.com/'}))
+ await assert.rejects(rpc('regions'),/matchmaking first/)
  await assert.rejects(rpc('settings',{...first.settings,wikiKey:'W'}),/Unsupported wiki key/)
  assert.deepEqual(await rpc('notebook','load'),{builds:[]})
  await assert.rejects(rpc('notebook',{save:{builds:[],path:'C:/'}}))

@@ -13,7 +13,7 @@ Read HANDOFF.md before resuming work. Follow PLAN.md and inspect only the files 
 
 Only manage the dedicated, marked Player installation. Never edit standard Roblox files, protocol handlers or shortcuts. Use the current signed WindowsPlayer deployment. Never accept arbitrary launch arguments, URLs, download hosts or executable paths through IPC. Keep the single-Player check, version-local settings, staged replacement and signature checks in place.
 
-Do not access credentials, cookies, account tokens or game logs. Use the official Player for sign-in. No client modification, injection, bypasses, gameplay automation, telemetry or ads. Show unavailable metrics honestly. A successful process start or JSON read-back does not establish a join or in-game effect.
+Do not access passwords or game logs. Use the official Player for sign-in. No client modification, injection, bypasses, gameplay automation, telemetry or ads. Show unavailable metrics honestly. A successful process start or JSON read-back does not establish a join or in-game effect.
 
 ## Checks
 

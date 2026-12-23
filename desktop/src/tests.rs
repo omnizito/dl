@@ -39,7 +39,7 @@ fn reject_paths_extra_keys_and_invalid_values()->Result<()>{
         ("import",json!("{\"X\":\"True\"}")),("export",json!({"name":"x","flags":{},"path":"output"}))]{
         assert!(send(&app,method,payload).is_err(),"{method}");
     }
-    for (field,val) in [("theme",json!("unknown")),("intensity",json!(101)),("accent",json!("#fff")),("path",json!("other"))] {
+    for (field,val) in [("theme",json!("unknown")),("intensity",json!(101)),("accent",json!("#fff")),("region",json!("a\nb")),("path",json!("other"))] {
         let mut settings=initial["settings"].clone();
         settings[field]=val;
         assert!(send(&app,"settings",settings).is_err());

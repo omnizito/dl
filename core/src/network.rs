@@ -3,12 +3,13 @@ use std::{ffi::c_void,ptr::{null,null_mut},io};
 use crate::storage::wide;
 use anyhow::{Result,ensure,Context};
 #[derive(Clone,Copy)]
-pub enum Host{Version,Packages,Forum,GitHub,ReleaseAssets,Objects,Wiki}
+pub enum Host{Version,Packages,Forum,GitHub,ReleaseAssets,Objects,Wiki,Games,Regions,Location}
 impl Host {
     fn name(self)->&'static str{match self{
         Self::Version=>"clientsettingscdn.roblox.com",Self::Packages=>"setup.rbxcdn.com",Self::Forum=>"devforum.roblox.com",
         Self::GitHub=>"api.github.com",Self::ReleaseAssets=>"release-assets.githubusercontent.com",Self::Objects=>"objects.githubusercontent.com",
-        Self::Wiki=>"deepwoken.fandom.com"
+        Self::Wiki=>"deepwoken.fandom.com",
+        Self::Games=>"games.roblox.com",Self::Regions=>"apis.rovalra.com",Self::Location=>"ipinfo.io"
     }}
     /// GitHub serves release files from a signed URL on one of these hosts. No other redirect target is accepted.
     pub fn asset_location(url:&str)->Result<(Self,String)>{

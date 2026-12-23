@@ -29,7 +29,7 @@ pub enum Request {
     Settings(Preferences),Reset,Library(Library),Import(String),Export(Profile),
     Location(bool),Recheck,Refresh,Open(Folder),Source(String),Shortcut,Frames(u64),Csv,
     ExportFlags(dl_core::flags::Flags),Companion(Companion),AppUpdate(AppUpdate),
-    LaunchAs(String),Program(ProgramAction),Cache(CacheAction),Backup(BackupAction),Wiki(WikiAction),Notebook(NotebookAction)
+    LaunchAs(String),Program(ProgramAction),Cache(CacheAction),Backup(BackupAction),Wiki(WikiAction),Notebook(NotebookAction),Regions
 }
 
 #[derive(Deserialize)]
@@ -308,6 +308,11 @@ impl Launcher {
                     WikiAction::Page(name)=>Ok(json!(wiki::page(&name)?)),
                     WikiAction::Open(name)=>{platform::web(&wiki::address(&name)?)?;Ok(Value::Null)}
                 }
+            }
+            // Region names for the picker. Contacted only while matchmaking is on.
+            Regions=>{
+                ensure!(self.state().config.settings.matchmaking,"Turn on better matchmaking first");
+                return Ok(json!(dl_core::matchmaking::regions()?))
             }
             // A read-only check that may run beside a Player operation.
             AppUpdate(self::AppUpdate::Check)=>{

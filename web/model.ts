@@ -7,7 +7,7 @@ export type Profile = {name:string,flags:Flags}
 export type Library = {profiles:Profile[],active:string,default:string}
 export type Preferences = {
  theme:'Dark'|'Light'|'System', accent:string, intensity:number, blur:number,
- opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean,deepbind:boolean,dlUpdates:boolean,seen:string,wiki:boolean,wikiKey:string
+ opaque:boolean,motion:boolean,performance:boolean,autoUpdate:boolean,tray:boolean,close:boolean,remember:boolean,notifications:boolean,startup:boolean,record:boolean,collapsed:boolean,deepbind:boolean,dlUpdates:boolean,seen:string,wiki:boolean,wikiKey:string,matchmaking:boolean,region:string
 }
 export type Session = {time:number,pid:number,profile:string,api:string,version:string,duration:number,cpu:number|null,ram:number|null,flags:Flags,frames:number[],fps:number|null,low:number|null,lowPointOne:number|null}
 export type Snapshot={

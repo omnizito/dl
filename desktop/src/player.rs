@@ -1,5 +1,5 @@
 use super::*;
-use dl_core::{download::{Download,state as progress},install::check_cancel,isolation,launch,version};
+use dl_core::{download::{Download,state as progress},install::check_cancel,isolation,launch,matchmaking,version};
 use std::process::Child;
 
 impl Launcher {
@@ -84,10 +84,29 @@ impl Launcher {
             ensure!(version::latest()?==latest,"Roblox published an update. Retry to get the current release.");
         }
         check_cancel(&self.cancel)?;
+        // Optional. Without a match, Roblox chooses the server as usual.
+        let (server,place)=if config.settings.matchmaking{
+            let region=&config.settings.region;
+            let auto=region==matchmaking::AUTO;
+            progress(notify,&if auto{"Searching for nearby servers".into()}else{format!("Searching for servers in {region}")});
+            match matchmaking::find(region,&||check_cancel(&self.cancel)){
+                Ok(found)=>{
+                    self.record(&format!("Chose a server in {}",found.region));
+                    let place=if auto||found.region==*region{format!(" Requested a server in {}.",found.region)}else{format!(" No open server found in {region}. Requested one in {}.",found.region)};
+                    (Some(found.id),place)
+                }
+                Err(e)=>{
+                    check_cancel(&self.cancel)?;
+                    self.record("Better matchmaking found no server");
+                    (None,format!(" Roblox chooses the server. {e}."))
+                }
+            }
+        }else{(None,String::new())};
+        check_cancel(&self.cancel)?;
         launch::require_idle()?;
         progress(notify,"Starting dedicated Player");
         isolation::apply(&dl,&latest,&profile.flags)?;
-        let child=launch::start(&dl,&latest)?;
+        let child=launch::start(&dl,&latest,server.as_ref())?;
         let session=config.settings.record.then(||Session::new(profile,latest.version,child.id()));
         self.state().running=true;
         self.record("Started dedicated Player · Join status unavailable");
@@ -109,7 +128,7 @@ impl Launcher {
         }
         let others=if failed.is_empty(){String::new()}else{format!(" Could not open {}.",failed.join("; "))};
         let with=match &request{LaunchAs(name)=>format!(" with {name}"),_=>String::new()};
-        Ok(json!(format!("Player started{with}. Check the Roblox window for sign-in and join status.{companion}{others}")))
+        Ok(json!(format!("Player started{with}. Check the Roblox window for sign-in and join status.{place}{companion}{others}")))
     }
 
     fn verify(&self,dl:&Installation,v:&Version,emit:&Emit)->Result<()> {

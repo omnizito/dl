@@ -10,7 +10,7 @@ pub struct Hit {pub title:String,pub snippet:String}
 #[derive(Serialize,Debug,PartialEq)]
 pub struct Page {pub title:String,pub html:String}
 
-fn encode(text:&str)->String{
+pub(crate) fn encode(text:&str)->String{
     text.bytes().map(|b|if b.is_ascii_alphanumeric()||matches!(b,b'-'|b'_'|b'.'|b'~'){(b as char).to_string()}else{format!("%{b:02X}")}).collect()
 }
 fn term(text:&str)->Result<&str>{

@@ -1,8 +1,9 @@
 use std::{process::{Child,Command},fs::OpenOptions,os::windows::fs::OpenOptionsExt};
 use anyhow::{Result,ensure,Context};
 use windows_sys::Win32::{System::Diagnostics::ToolHelp::*,Foundation::{CloseHandle,INVALID_HANDLE_VALUE},Storage::FileSystem::FILE_SHARE_READ};
-use crate::{install::{Installation,PLAYER},integrity,version::Version};
+use crate::{install::{Installation,PLAYER},integrity,matchmaking::ServerId,version::Version};
 pub const LINK:&str="roblox://placeId=4111023553";
+const SERVER_LINK:&str="roblox://experiences/start?placeId=4111023553&gameInstanceId=";
 pub fn is_player(name:&str)->bool{
     ["RobloxPlayerBeta.exe","RobloxPlayerBeta64.exe","Windows10Universal.exe","RobloxPlayerInstaller.exe"].iter().any(|s|name.eq_ignore_ascii_case(s))
 }
@@ -30,25 +31,28 @@ pub fn require_idle()->Result<()>{
     ensure!(!busy,"Close the running Roblox Player before continuing.");
     Ok(())
 }
-pub fn start(installation:&Installation,build:&Version)->Result<Child>{
+pub fn start(installation:&Installation,build:&Version,server:Option<&ServerId>)->Result<Child>{
     ensure!(installation.current()?.as_ref()==Some(build),"The active version changed");
     let dir=installation.dir(build)?;let exe=dir.join(PLAYER);
     let _locked=OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(&exe)?;
     integrity::publisher(&exe)?;
     require_idle()?;
-    // Forward only the fixed app deep link. Never accept browser launch tickets.
-    player_command(&dir).spawn().context("Windows could not start the dedicated Player")
+    // Forward only the fixed app deep link, with a validated server ID when one was chosen. Never accept browser launch tickets.
+    player_command(&dir,server).spawn().context("Windows could not start the dedicated Player")
 }
-fn player_command(dir:&std::path::Path)->Command {
+fn player_command(dir:&std::path::Path,server:Option<&ServerId>)->Command {
     let mut command=Command::new(dir.join(PLAYER));
-    command.current_dir(dir).args(["--app","--deeplink",LINK]);
+    let link=server.map_or(LINK.into(),|id|format!("{SERVER_LINK}{}",id.as_str()));
+    command.current_dir(dir).args(["--app","--deeplink",&link]);
     command
 }
 #[test]
 fn fixed_destination_only() {
     let dir=std::path::Path::new(r"C:\DL\Versions\version-0123456789abcdef");
-    let cmd=player_command(dir);
+    let cmd=player_command(dir,None);
     assert_eq!(cmd.get_program(),dir.join(PLAYER));
     assert_eq!(cmd.get_current_dir(),Some(dir));
     assert_eq!(cmd.get_args().collect::<Vec<_>>(),["--app","--deeplink","roblox://placeId=4111023553"]);
+    let id=ServerId::parse("00000000-0000-4000-8000-00000000000a").unwrap();
+    assert_eq!(player_command(dir,Some(&id)).get_args().last().unwrap(),"roblox://experiences/start?placeId=4111023553&gameInstanceId=00000000-0000-4000-8000-00000000000a");
 }
