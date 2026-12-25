@@ -1,6 +1,6 @@
 # DL handoff
 
-Updated 23 December 2026. Latest release: **v0.1.10**, drafted from `claude/sweet-ride-z0hlo7` and merged to `main`. The user publishes the draft by hand. It is the first release with Linux files, marked experimental.
+Updated 23 December 2026. Latest release: **v0.1.10**, drafted from `claude/sweet-ride-z0hlo7` and merged to `main`. It is published and is the first release with Linux files, marked experimental. The user publishes drafts by hand: this session type cannot. After it, the branch gained Deepwoken Builder import and build-to-build comparison (`web/builder.ts`), not merged or released.
 
 ## Objectives and current state
 
@@ -82,7 +82,8 @@ User data: `%LOCALAPPDATA%\DeepwokenLauncher` or `~/.local/share/DeepwokenLaunch
 - **Better matchmaking.** RoValra had no region for the listed Deepwoken servers on 23 December 2026. Using the Roblox session cookie was proposed, not approved and not built.
 - **UI test in Windows CI.** Hosted runners have no desktop. The step does not block, and its green mark proves nothing.
 - **Game limits.** No allowlisted flag controls render distance at a fixed quality level or the time of day. Risk presets are unverified in Deepwoken.
-- **Character data.** `api.deepwoken.co` needs a key; do not bypass it. `Stats` was empty in the only export sample.
+- **Deepwoken Builder.** `api.deepwoken.co` needs a key. Some tools use the site's own proxy to avoid it; do not. Builder links are refused with instructions, and the user opens the file from the site's **Download JSON** button instead. Tested with invented data in the format the site's code defines, not yet with a real file. The site's robots.txt blocks Claude's crawler, so do not fetch it.
+- **Character data.** `Stats` was empty in the only export sample.
 - **Discord on Windows.** Choose `Discord.exe`, not `Update.exe`.
 - **Backups.** DL 0.1.7 and earlier reject files with builds. DL 0.1.8 and earlier reject files from 0.1.9.
 

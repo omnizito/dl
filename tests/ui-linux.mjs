@@ -142,7 +142,7 @@ try{
  await retry(async()=>(await fs.readFile(startup,'utf8')).includes(`Exec="${exe}"\n`))
  await click('Launch at login','switch')
  await retry(()=>fs.access(startup).then(()=>false,()=>true))
- await click('Advanced');await click('Create shortcut');await see('applications menu')
+ await click('Advanced');await click('Create shortcut');await see('Added Deepwoken')
  assert.ok((await fs.readFile(path.join(home,'.local/share/applications/deepwoken-dl.desktop'),'utf8')).includes(`Exec="${exe}" --launch\n`))
  await assert.rejects(fs.access(path.join(home,'.config/mimeapps.list')))
  console.log('Startup entry and menu entry passed')
@@ -159,6 +159,38 @@ try{
  assert.deepEqual(await again(),[0,null])
  await retry(()=>run(()=>!document.querySelector('#shell').classList.contains('quiet')),5000,'the window to return')
  console.log('Wiki key, --wiki and second instance passed')
+
+ // Builds from a Deepwoken Builder file, with invented data in its format.
+ const choose=(name,body)=>run((name,body)=>{
+  const input=document.querySelector('main input[type=file]'),d=new DataTransfer()
+  d.items.add(new File([typeof body==='string'?body:JSON.stringify(body)],name));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true
+ },name,body)
+ const planned={version:3,author:{id:'1',name:'Someone'},stats:{buildName:'Frost test',buildDescription:'Plan',traits:{Vitality:6,Erudition:0},meta:{Race:'Capra',Oath:'Silentheart',Murmur:'Ardour',Origin:'Castaway',Bell:'None',Outfit:'Black Diver'},boon1:'None'},
+  attributes:{base:{Strength:40,Agility:0},weapon:{'Heavy Wep.':75},attunement:{Frostdraw:100,Unknown:9}},content:{notes:'Line one\nLine two'},talents:['Alpha Card','Beta Card','alpha card'],mantras:['Ice Test'],weapons:'Test Blade'}
+ await tab('Modules');await click('Open builds')
+ await click('Import build');await see('Download JSON')
+ await choose('frost.json',planned)
+ await see('Build imported');await delay(700)
+ const first1=(await rpc('notebook','load')).builds[0]
+ assert.deepEqual(first1,{name:'Frost test',aspect:'Capra',oath:'Silentheart',weapon:'Test Blade',armor:'Black Diver',attributes:{Frostdraw:100,'Heavy Weapon':75,Strength:40},
+  mantras:['Ice Test'],talents:['Alpha Card','Beta Card'],notes:'Plan\n\nLine one\nLine two\n\nOrigin: Castaway\nMurmur: Ardour\nTraits: Vitality 6'})
+ await click('Compare')
+ await choose('other.json',{...planned,stats:{...planned.stats,buildName:'Other plan'},attributes:{base:{Strength:55},weapon:{},attunement:{Frostdraw:100}},talents:['Beta Card','Gamma Card']})
+ await see('Only in Other plan · 1');await see('40 → 55');await see('75 → 0');await see('Only in this build · 1')
+ await shot('compare')
+ await choose('character.json',{Name:'Mine',Level:12,Oath:'Silentheart',Talents:{'Alpha Card':{Source:'Owned'}},Mantras:[]})
+ await see('Power 12');await see('Missing · 1')
+ await choose('link.txt','https://deepwoken.co/builder?id=XXXXXXXX')
+ await see('cannot open Deepwoken Builder links')
+ await click('Builds');await click('Import build');await choose('bad.json','{"a":1}');await see('No talents found')
+ assert.equal((await rpc('notebook','load')).builds.length,1)
+ // A saved build can be the other side of the comparison.
+ await choose('second.json',{...planned,stats:{...planned.stats,buildName:'Second plan'},talents:['Gamma Card']})
+ // The comparison stays open from the build before.
+ await see('Compare this build')
+ for(const part of ['Pasted text or file','1. Frost test'])await retry(()=>run(part=>{const b=[...document.querySelectorAll('main button')].find(b=>b.innerText.trim()===part&&b.getClientRects().length);b?.click();return !!b},part),5000,part)
+ await see('Only in Frost test · 2')
+ console.log('Deepwoken Builder import and comparisons passed')
 
  const overflow=[]
  for(const [width,height] of [[1080,730],[864,584],[760,530]]){

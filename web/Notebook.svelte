@@ -1,17 +1,27 @@
 <script lang="ts">
  import {onMount} from 'svelte'
- import {attributeGroups,buildCode,emptyBuild,last,loadNotebook,oaths,readBuildCode,save,total,type Build,type Notebook} from './notebook'
- import {compare,key,readExport,type Character,type Side} from './compare'
+ import {attributeGroups,buildCode,emptyBuild,last,loadNotebook,oaths,save,total,type Build,type Notebook} from './notebook'
+ import {compare,key,type Side} from './compare'
+ import {asCharacter,attributeChanges,readAny} from './builder'
  import Icon from './Icon.svelte'
+ import Select from './Select.svelte'
  let {wiki,lookup,close,tell,ask}:{wiki:boolean,lookup:(term:string)=>void,close:()=>void,tell:(s:string,error?:boolean)=>void,ask:(title:string,fn:()=>void)=>void}=$props()
  let book=$state<Notebook>(),error=$state(''),name=$state(''),code=$state(''),importing=$state(false)
- let open=$state(-1),mantra=$state(''),talent=$state(''),source=$state<'code'|'export'>('code'),comparing=$state(!!last.pasted),pasted=$state(last.pasted)
+ let open=$state(-1),mantra=$state(''),talent=$state(''),comparing=$state(!!last.pasted),against=$state(-1),pasted=$state(last.pasted)
  let build=$derived(book?.builds[open])
- let character=$derived.by<{who?:Character,error?:string}>(()=>{if(!pasted.trim())return {};try{return {who:readExport(pasted)}}catch(e){return {error:(e as Error).message}}})
- let result=$derived(build&&character.who?compare(build,character.who):undefined)
+ /** What the open build is compared with: a saved build, or the pasted text when `against` is -1. */
+ let other=$derived.by<{who?:ReturnType<typeof readAny>,error?:string}>(()=>{
+  const saved=against===open?undefined:book?.builds[against]
+  if(saved)return {who:{build:saved}}
+  if(!pasted.trim())return {}
+  try{return {who:readAny(pasted)}}catch(e){return {error:(e as Error).message}}
+ })
+ let character=$derived(other.who?.character)
+ let result=$derived(build&&other.who?compare(build,character??asCharacter(other.who.build)):undefined)
+ let changes=$derived(build&&other.who&&!character?attributeChanges(build,other.who.build):[])
  const details=[['aspect','Aspect'],['oath','Oath'],['weapon','Weapon'],['armor','Armor']] as const
  onMount(()=>{void loadNotebook().then(b=>{book=b;open=last.build<b.builds.length?last.build:-1}).catch(e=>error=String(e))})
- function show(n:number){open=last.build=n;mantra=talent=''}
+ function show(n:number){open=last.build=n;against=-1;mantra=talent=''}
  function changed(){if(book)save($state.snapshot(book) as Notebook,e=>tell('Not saved. '+String(e),true))}
  function add(b:Build){
   if(!book)return
@@ -24,16 +34,25 @@
   add(emptyBuild(text))
   name=''
  }
- function fromExport(text:string):Build{
-  const c=readExport(text),names=(a:string[],n:number)=>[...new Map(a.map(x=>[key(x),x])).values()].slice(0,n)
-  return {...emptyBuild(c.name),aspect:c.aspect,oath:c.oath,weapon:c.weapon,armor:c.outfit,talents:names(c.talents.filter(t=>t.source==='Owned').map(t=>t.name),200),mantras:names(c.mantras,60)}
- }
  /** A single-line field drops line breaks, so split pasted lists here. */
  function pasteList(e:ClipboardEvent,to:string[],limit:number){
   const text=e.clipboardData?.getData('text')??''
   if(/[\r\n]/.test(text.trim())){e.preventDefault();include(to,text,limit)}
  }
- function importCode(){try{add(source==='export'?fromExport(code):readBuildCode(code));code='';importing=false;tell('Build imported')}catch(e){tell((e as Error).message,true)}}
+ function importCode(){try{add(readAny(code).build);code='';importing=false;tell('Build imported')}catch(e){tell((e as Error).message,true)}}
+ let file=$state<HTMLInputElement>()
+ /** Imports the chosen file, or compares with it while a build is open. */
+ async function openFile(){
+  const chosen=file?.files?.[0]
+  if(!chosen)return
+  const large=chosen.size>500000,text=large?'':await chosen.text()
+  file!.value=''
+  if(large)tell('This file is too large for a build',true)
+  else if(build)pasted=last.pasted=text
+  else{code=text;importCode()}
+ }
+ const pastedLabel='Pasted text or file'
+ let targets=$derived((book?.builds??[]).map((b,i)=>({i,text:i+1+'. '+b.name})).filter(t=>t.i!==open))
  function rename(target:{name:string},input:HTMLInputElement){const text=input.value.trim();if(text){target.name=text;changed()}else input.value=target.name}
  function points(b:Build,key:string,input:HTMLInputElement){
   const n=Math.min(100,Math.max(0,Math.trunc(+input.value||0)))
@@ -62,10 +81,11 @@
   {#if values.length}<div class="chips">{#each values as v}<span class="chip plain">{#if wiki}<button type="button" class="wikilink" onclick={()=>lookup(v)}>{v}</button>{:else}{v}{/if}</span>{/each}</div>{:else}<p>None</p>{/if}
  </details>
 {/snippet}
-{#snippet side(label:string,s:Side)}
+{#snippet side(label:string,s:Side,titles=['Missing','Already have','Not in this build'])}
  <div class="wikihead"><h3>{label}</h3><b>{s.have.length} / {s.have.length+s.missing.length}</b></div>
- {@render group('Missing',s.missing,true)}{@render group('Already have',s.have,false)}{@render group('Not in this build',s.extra,false)}
+ {@render group(titles[0],s.missing,true)}{@render group(titles[1],s.have,false)}{@render group(titles[2],s.extra,titles[0]!=='Missing')}
 {/snippet}
+<input hidden type="file" accept=".json,.txt,application/json,text/plain" bind:this={file} onchange={openFile}/>
 <div class="wikibar">
  {@render btn(build?'Builds':'Modules','ArrowLeft',()=>build?show(-1):close())}
  {#if build}
@@ -81,17 +101,30 @@
 {:else if build}
  {#if comparing}
  <section class="pane book">
-  <h3>Compare with your character</h3>
-  <label class="field wide">Deepwoken character export<textarea rows="4" spellcheck="false" placeholder={'{"Talents":{…},"Mantras":[…]}'} bind:value={pasted} oninput={()=>last.pasted=pasted}></textarea></label>
-  <small>Paste the text you copied from the game. DL compares names only and does not save or send this text.</small>
-  {#if character.error}<p class="warn">{character.error}</p>{/if}
-  {#if result&&character.who}
-   <p><b>{character.who.name}</b>{character.who.level==null?'':' · Power '+character.who.level}{character.who.oath?' · '+character.who.oath:''}</p>
-   {#if build.oath.trim()&&key(build.oath)!==key(character.who.oath)}<p class="warn">Different Oath. This build uses {build.oath}.</p>{/if}
+  <h3>Compare this build</h3>
+  {#if targets.length}<div class="field wide">Compare with<Select label="Compare with" value={targets.find(t=>t.i===against)?.text??pastedLabel} options={[pastedLabel,...targets.map(t=>t.text)]} change={v=>against=targets.find(t=>t.text===v)?.i??-1}/></div>{/if}
+  {#if against<0}
+   <label class="field wide">Text to compare<textarea rows="4" spellcheck="false" placeholder="Character export, Deepwoken Builder JSON or DLB1-… code" bind:value={pasted} oninput={()=>last.pasted=pasted}></textarea></label>
+   <div>{@render btn('Open file','Upload',()=>file?.click())}</div>
+   <small>Use the character export you copied from the game, a DL build code, or the file from Download JSON on a Deepwoken Builder build. DL does not save or send it.</small>
+  {/if}
+  {#if other.error}<p class="warn">{other.error}</p>{/if}
+  {#if result&&other.who}
+   {@const them=other.who.build}
+   <p><b>{them.name}</b>{character?.level==null?'':' · Power '+character.level}{them.oath?' · '+them.oath:''}</p>
+   {#if build.oath.trim()&&key(build.oath)!==key(them.oath)}<p class="warn">Different Oath. This build uses {build.oath}.</p>{/if}
    {#if !build.talents.length&&!build.mantras.length}<p class="warn">This build has no talents or mantras yet. Add them below to compare.</p>{/if}
-   {@render side('Talents',result.talents)}
-   {@render side('Mantras',result.mantras)}
-   <small>Talents from your Oath, Origin, race, weapon or outfit count as owned.</small>
+   {#if character}
+    {@render side('Talents',result.talents)}
+    {@render side('Mantras',result.mantras)}
+    <small>Talents from your Oath, Origin, race, weapon or outfit count as owned.</small>
+   {:else}
+    <div class="wikihead"><h3>Attributes</h3><b>{total(build)} / {total(them)} points</b></div>
+    {#if changes.length}<div class="points">{#each changes as c}<span class="versus">{c.name}<b>{c.here} → {c.there}</b></span>{/each}</div>{:else}<small>Same attributes in both builds.</small>{/if}
+    {@const titles=['Only in this build','In both builds','Only in '+them.name]}
+    {@render side('Talents',result.talents,titles)}
+    {@render side('Mantras',result.mantras,titles)}
+   {/if}
   {/if}
  </section>
  {/if}
@@ -124,10 +157,12 @@
   <form class="addrow" onsubmit={e=>{e.preventDefault();create()}}>
    <input type="text" maxlength="60" aria-label="New build name" placeholder="New build name" bind:value={name}/>
    <button class="btn accent" disabled={!name.trim()}><Icon name="Plus" size={16}/>Create</button>
-   {@render btn('Import code','ClipboardPaste',()=>{importing=!importing||source!=='code';source='code';code=''})}
-   {@render btn('From game export','FileJson',()=>{importing=!importing||source!=='export';source='export';code=''})}
+   {@render btn('Import build','ClipboardPaste',()=>{importing=!importing;code=''})}
   </form>
-  {#if importing}<form class="addrow" onsubmit={e=>{e.preventDefault();importCode()}}><input type="text" aria-label={source==='code'?'Build code':'Game export'} placeholder={source==='code'?'DLB1-…':'{"Talents":{…},"Mantras":[…]}'} spellcheck="false" bind:value={code}/><button class="btn" disabled={!code.trim()}>Import</button></form>{/if}
+  {#if importing}
+   <form class="addrow" onsubmit={e=>{e.preventDefault();importCode()}}><input type="text" aria-label="Build to import" placeholder="DLB1-… code, Deepwoken Builder JSON or character export" spellcheck="false" bind:value={code}/><button class="btn" disabled={!code.trim()}>Import</button>{@render btn('Open file','Upload',()=>file?.click())}</form>
+   <small>From Deepwoken Builder: open the build on the site, choose Download JSON, then open that file here.</small>
+  {/if}
  </section>
  <section class="pane wikihits">
   {#each book.builds as b,i}<button type="button" onclick={()=>show(i)}><strong>{b.name}</strong><p>{summary(b)}</p></button>{:else}<p>No builds yet. Name one above, or import a code from a friend.</p>{/each}
