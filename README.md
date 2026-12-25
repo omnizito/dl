@@ -16,11 +16,11 @@ DL runs on **Windows 10 and 11 x64**. **Linux x64** support is [experimental](#l
 
 | Download | Use it to |
 | --- | --- |
-| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.10/DL_0.1.10_x64-setup.exe) | Install DL for the current Windows user. |
-| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.10/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
-| [Linux AppImage](https://github.com/omnizito/dl/releases/download/v0.1.10/DL_0.1.10_amd64.AppImage) | Run DL on Linux without installing it. Experimental. |
-| [Linux .deb package](https://github.com/omnizito/dl/releases/download/v0.1.10/DL_0.1.10_amd64.deb) | Install DL on Ubuntu 24.04 or a compatible newer system. Experimental. |
-| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.10/SHA256SUMS.txt) | Verify the downloaded files. |
+| [Windows installer](https://github.com/omnizito/dl/releases/download/v0.1.11/DL_0.1.11_x64-setup.exe) | Install DL for the current Windows user. |
+| [Portable executable](https://github.com/omnizito/dl/releases/download/v0.1.11/DL.exe) | Run DL directly from a folder of your choice. Keep the executable in a stable location if you create shortcuts. |
+| [Linux AppImage](https://github.com/omnizito/dl/releases/download/v0.1.11/DL_0.1.11_amd64.AppImage) | Run DL on Linux without installing it. Experimental. |
+| [Linux .deb package](https://github.com/omnizito/dl/releases/download/v0.1.11/DL_0.1.11_amd64.deb) | Install DL on Ubuntu 24.04 or a compatible newer system. Experimental. |
+| [SHA-256 checksums](https://github.com/omnizito/dl/releases/download/v0.1.11/SHA256SUMS.txt) | Verify the downloaded files. |
 
 ## Get started
 

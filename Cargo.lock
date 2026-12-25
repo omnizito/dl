@@ -764,7 +764,7 @@ dependencies = [
 
 [[package]]
 name = "dl"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "dl-desktop",
  "serde_json",
@@ -775,7 +775,7 @@ dependencies = [
 
 [[package]]
 name = "dl-core"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "crc32fast",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "dl-desktop"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "csv",
